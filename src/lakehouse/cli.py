@@ -10,10 +10,13 @@ import sys
 from pathlib import Path
 
 from lakehouse.config import load_config
+from lakehouse.dashboard import write_dashboard
 from lakehouse.maintenance import get_table_history, inspect_delta_log, read_time_travel
 from lakehouse.pipeline import PipelineRunReport, run_lakehouse_pipeline
 from lakehouse.sources.mock_api import MockVerifierApiServer
 from lakehouse.spark import build_spark_session
+
+DASHBOARD_PATH = Path("data/lakehouse/dashboard.html")
 
 
 def _configure_logging(verbose: bool = False) -> None:
@@ -183,10 +186,30 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
             print("  Transaction Log Summary (_delta_log):")
             print(json.dumps(inspect_delta_log(voyages_path), indent=2))
+
+            # Loaded again because the demo above pointed the sources at its staging folder.
+            page = write_dashboard(spark, load_config(config_path), base_dir / DASHBOARD_PATH, base_dir)
+            print(f"\n  Dashboard: open {page} in a browser")
         finally:
             spark.stop()
             if staging_root.exists():
                 shutil.rmtree(staging_root)
+    return 0
+
+
+def _cmd_dashboard(args: argparse.Namespace) -> int:
+    config_path = Path(args.config).resolve()
+    base_dir = config_path.parent.parent if config_path.parent.name == "configs" else config_path.parent
+    output = Path(args.output).resolve() if args.output else base_dir / DASHBOARD_PATH
+    spark = build_spark_session()
+    try:
+        page = write_dashboard(spark, load_config(config_path), output, base_dir)
+        print(f"Dashboard: open {page} in a browser")
+    except FileNotFoundError as error:
+        print(error, file=sys.stderr)
+        return 1
+    finally:
+        spark.stop()
     return 0
 
 
@@ -235,6 +258,10 @@ def build_parser() -> argparse.ArgumentParser:
     demo_p = sub.add_parser("demo", help="Run two-batch incremental demo (upserts, schema evolution, Time Travel)")
     demo_p.add_argument("--clean", action="store_true", help="Clear existing data/lakehouse before demo")
     demo_p.set_defaults(func=_cmd_demo)
+
+    dash_p = sub.add_parser("dashboard", help="Write a one-page HTML dashboard from the finished tables")
+    dash_p.add_argument("--output", default=None, help=f"Where to save the page (default: {DASHBOARD_PATH.as_posix()})")
+    dash_p.set_defaults(func=_cmd_dashboard)
 
     hist_p = sub.add_parser("history", help="Print DESCRIBE HISTORY for a Delta table")
     hist_p.add_argument("layer", choices=["bronze", "silver", "gold", "ops"])

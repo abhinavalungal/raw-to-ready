@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import pytest
 from pyspark.sql import SparkSession
 
 from lakehouse.config import load_config
+from lakehouse.dashboard import collect_dashboard_data, render_dashboard
 from lakehouse.maintenance import (
     get_table_history,
     inspect_delta_log,
@@ -115,3 +117,17 @@ def test_e2e_two_batch_incremental_time_travel_and_audit(
     dq_df = spark.read.format("delta").load(cfg.lakehouse.table_path("ops", "dq_metrics_summary", repo_root))
     assert audit_df.count() >= 14
     assert dq_df.filter("pipeline_name = 'client_a_voyages'").count() == 2
+
+    # The dashboard counts every row once and agrees with the reports.
+    page = collect_dashboard_data(spark, cfg, repo_root)
+    totals = {k: sum(s[k] for s in page["sources"]) for k in ("read", "accepted", "repeats", "rejected")}
+    assert totals == {"read": 72, "accepted": 57, "repeats": 5, "rejected": 10}
+    assert page["loads"] == 2
+    assert page["rows_in"] == {"voyages": 20, "verifications": 14, "vessels": 6}
+    assert Counter(v["status"] for v in page["voyages"]) == {"ok": 11, "wait": 6, "bad": 3}
+    fact = spark.read.format("delta").load(cfg.lakehouse.table_path("gold", "fact_voyages", repo_root))
+    assert sum(v["reported_co2_t"] for v in page["voyages"]) == pytest.approx(fact.agg({"reported_co2_t": "sum"}).first()[0])
+    client_b = next(s for s in page["sources"] if s["label"] == "Client B")
+    assert {"name": "Route.From", "value": "Ras Tanura", "shared": "departure_port"} in client_b["fields"]
+    assert client_b["new_columns"] == ["wind_assist_hours"]
+    assert "Ras Tanura" in render_dashboard(page)

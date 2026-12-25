@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RawToReady</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #10231c; --mut: #52645c; --line: #dbe5df; --page: #f3f7f5; --deep: #0b211a; --mint: #5ad7a8; --green: #14835d; --raw: #f2a65e; --coral: #dd4b35; --wait: #d99a1c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 Inter,'Segoe UI',sans-serif; font-variant-numeric: tabular-nums; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--raw); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+header { background: var(--deep); color: #eaf4ef; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 18px 44px; }
+.logo { display: flex; align-items: center; gap: 13px; font-weight: 700; font-size: 19px; letter-spacing: -.5px; border: 0; background: none; padding: 0; color: inherit; }
+.samp { justify-self: end; color: #9db8ac; font-size: 13.5px; }
+.track { display: flex; align-items: center; }
+.track button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: #9db8ac; padding: 6px 4px; font-weight: 500; }
+.track button i { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid currentColor; }
+.track button:hover { color: #fff; }
+.track button[aria-current] { color: #fff; font-weight: 700; }
+.track button[aria-current] i { background: var(--c); border-color: var(--c); box-shadow: 0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent); }
+.track hr { width: 84px; border: 0; height: 2px; margin: 0 13px; background: #2c4a3f; }
+.hero { background: var(--deep); color: #eaf4ef; padding: 26px 44px 30px; }
+.hero h1 { font-size: 46px; line-height: 1.1; letter-spacing: -1.9px; font-weight: 600; }
+.hero h1 span { color: var(--raw); }
+.hero h1 b { color: var(--mint); font-weight: 600; }
+.hero p { color: #9db8ac; margin-top: 9px; font-size: 16px; }
+.flow { overflow-x: auto; margin-top: 12px; }
+.flow svg { display: block; width: 100%; min-width: 900px; height: auto; }
+.flow text { font-family: inherit; fill: #eaf4ef; font-size: 16px; font-weight: 600; }
+.flow .d { fill: #9db8ac; font-size: 13.5px; font-weight: 400; }
+.flow .big { font-size: 30px; letter-spacing: -1px; }
+.flow path.r { opacity: .62; transition: opacity .15s; }
+.flow:hover path.r { opacity: .3; }
+.flow path.r:hover { opacity: .9; }
+.three { display: grid; grid-template-columns: repeat(3,1fr); padding: 0 44px; }
+.three div { padding: 28px 38px 30px 0; }
+.three div+div { padding-left: 38px; border-left: 1px solid var(--line); }
+.three h2 { font-size: 18px; letter-spacing: -.4px; }
+.three p { color: var(--mut); margin: 5px 0 11px; max-width: 44ch; }
+.go { border: 0; background: none; padding: 0; font-weight: 600; color: var(--green); border-bottom: 1.5px solid currentColor; line-height: 1.4; }
+.go:hover { color: var(--ink); }
+main.pg { padding: 34px 44px 44px; }
+.head { display: flex; align-items: end; gap: 44px; margin-bottom: 26px; }
+.head h1 { font-size: 35px; letter-spacing: -1.4px; line-height: 1.14; font-weight: 600; }
+.head p { color: var(--mut); margin-top: 7px; max-width: 68ch; }
+.head .r { margin-left: auto; display: flex; gap: 40px; align-items: end; }
+.fig b { display: block; font-size: 35px; letter-spacing: -1.4px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+.fig b small { font-size: 17px; letter-spacing: 0; color: var(--mut); font-weight: 500; }
+.fig span { color: var(--mut); font-size: 14px; white-space: nowrap; }
+.pick { display: block; font-size: 14px; color: var(--mut); }
+.pick select { display: block; margin-top: 4px; border: 1.5px solid var(--ink); border-radius: 9px; background: #fff; padding: 8px 12px; font-weight: 600; color: var(--ink); min-width: 170px; max-width: 260px; }
+.wrap { background: #fff; border: 1px solid var(--line); border-radius: 18px; }
+.x { overflow-x: auto; }
+.key { display: flex; gap: 24px; color: var(--mut); font-size: 14px; align-items: center; }
+.key svg { vertical-align: -4px; margin-right: 8px; }
+.tl { display: block; width: 100%; min-width: 1080px; height: auto; }
+.tl text { font-family: inherit; fill: var(--ink); font-size: 14px; }
+.tl .m { fill: var(--mut); font-size: 13px; }
+.tl .w { fill: #fff; font-weight: 600; font-size: 13px; }
+.tl .k { font-weight: 600; }
+.bar { cursor: pointer; }
+.bar:hover rect.b { filter: brightness(1.08); }
+.bar:focus { outline: none; }
+.bar:focus-visible rect.sel, .bar[aria-pressed=true] rect.sel { stroke: var(--ink); stroke-width: 2.5; }
+.det { display: grid; grid-template-columns: 1.05fr 1.3fr 1.1fr; border-top: 1px solid var(--line); }
+.det>div { padding: 21px 28px; }
+.det>div+div { border-left: 1px solid var(--line); }
+.det h2 { font-size: 20px; letter-spacing: -.6px; }
+.det p { color: var(--mut); margin-top: 2px; }
+.cmp { display: grid; grid-template-columns: 72px 1fr 84px; gap: 8px 14px; align-items: center; }
+.cmp i { display: block; height: 15px; border-radius: 3px 8px 8px 3px; }
+.cmp b { text-align: right; }
+.cmp span { color: var(--mut); font-size: 14px; }
+.say { font-size: 16.5px; font-weight: 600; letter-spacing: -.2px; margin-top: 0!important; color: var(--k)!important; }
+.note { color: var(--mut); margin-top: 17px; }
+.note b { color: var(--ink); }
+.join { display: block; width: 100%; min-width: 1080px; height: auto; }
+.join text { font-variant-numeric: normal; font-family: inherit; font-size: 15px; fill: var(--ink); }
+.join .m { fill: var(--mut); font-size: 14px; }
+.join .k { font-weight: 600; }
+.held { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; }
+.no { overflow-wrap: anywhere; background: #fff; border: 1px solid var(--line); border-radius: 18px 18px 18px 5px; padding: 27px 24px 27px; position: relative; }
+.no .v { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: normal; font-size: 33px; letter-spacing: -1.3px; margin-bottom: 5px; font-weight: 600; color: var(--coral); line-height: 1.25; white-space: nowrap; }
+.no .v.e { color: var(--mut); font-style: italic; font-weight: 500; }
+.no p { font-weight: 600; }
+.no small { display: block; color: var(--mut); font-size: 13.5px; margin-top: 3px; }
+.no .t { position: absolute; right: 21px; top: 17px; color: var(--mut); font-size: 13.5px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chk { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 28px; align-items: start; }
+.dots { padding: 26px 26px 20px; }
+.dots h2 { font-size: 18px; letter-spacing: -.4px; }
+.dots>p { color: var(--mut); font-size: 14px; margin: 3px 0 17px; }
+.dr { padding: 21px 0; border-top: 1px solid var(--line); }
+.dr div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dr i { width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; background: #d6ebe1; color: var(--green); font: 700 13px Inter; }
+.dr i.f { background: var(--coral); color: #fff; }
+.dr span { float: right; color: var(--mut); font-size: 14px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; border-radius: 9px; padding: 7px 11px; opacity: 0; z-index: 9; max-width: 300px; }
+@media (max-width:1200px) {
+  .head { flex-wrap: wrap; }
+  .head .r { margin-left: 0; }
+  .chk { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width:820px) {
+  header { grid-template-columns: 1fr; padding: 15px 18px; gap: 12px; }
+  .samp { display: none; }
+  .track hr { width: 16px; margin: 0 7px; }
+  .hero { padding: 18px; }
+  .hero h1 { font-size: 31px; letter-spacing: -1.1px; }
+  .three, .held, .det { grid-template-columns: minmax(0,1fr); }
+  .three { padding: 0 18px; }
+  .three div, .three div+div { padding: 20px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  main.pg { padding: 22px 18px; }
+  .head h1 { font-size: 27px; }
+  .head .r { flex-wrap: wrap; gap: 20px; }
+  .det>div+div { border-left: 0; border-top: 1px solid var(--line); }
+  .key { flex-wrap: wrap; gap: 8px 16px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tip"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f6dfae"/><rect width="3" height="8" fill="#d99a1c"/></pattern></defs></svg>
+<script>
+const D = /*DATA*/null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const num = (v, d = 0) => v == null ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const sum = (rows, get) => rows.reduce((t, r) => t + (get(r) || 0), 0);
+const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
+const small = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || n;
+const at = s => Date.parse(s + 'T00:00Z');
+const date = (s, options) => new Date(at(s)).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
+const day = (s, year) => s ? date(s, { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) }) : 'date not given';
+
+const STATUS = {
+  ok: ['Verified and matching', '#14835d'],
+  wait: ['Waiting for the verifier', 'url(#hatch)'],
+  bad: ['Needs fixing', '#dd4b35'],
+};
+const COLOUR = { accepted: '#5ad7a8', repeats: '#8ba79b', rejected: '#ff7d63' };
+
+D.voyages.forEach((v, i) => { v.id = i; });
+const total = kind => sum(D.sources, s => s[kind]);
+const clients = D.sources.filter(s => s.fields.length);
+const checks = sum(D.sources, s => s.checks.length);
+const vessel = v => D.vessels[v.imo_number];
+const vesselName = v => vessel(v) ? vessel(v).name : `IMO ${v.imo_number}`;
+
+const sailed = D.voyages.flatMap(v => [v.departure_date, v.arrival_date]).filter(Boolean).sort();
+const period = () => {
+  if (!sailed.length) return '';
+  const [a, b] = [sailed[0], sailed[sailed.length - 1]];
+  const [from, to] = [a, b].map(s => date(s, { month: 'long', year: 'numeric' }));
+  if (from === to) return to;
+  return `${a.slice(0, 4) === b.slice(0, 4) ? date(a, { month: 'long' }) : from} to ${to}`;
+};
+
+let client = '';
+let compared = 1;
+let picked = (D.voyages.find(v => v.status === 'bad' && v.verified_co2_t) || D.voyages.find(v => v.status !== 'ok') || D.voyages[0]).id;
+
+const LOGO = `<svg width="38" height="26" viewBox="0 0 38 26" aria-hidden="true">
+  <g fill="#f2a65e"><circle cx="3.5" cy="7" r="3"/><circle cx="9" cy="20" r="3"/><circle cx="13" cy="4" r="3"/></g>
+  <g fill="#5ad7a8"><rect x="20" y="2" width="18" height="5.5" rx="2.7"/><rect x="20" y="10.3" width="18" height="5.5" rx="2.7"/><rect x="20" y="18.6" width="18" height="5.5" rx="2.7"/></g>
+</svg>`;
+
+function header(page) {
+  const stages = [['raw', 'Raw', '#f2a65e'], ['checked', 'Checked', '#eaf4ef'], ['ready', 'Ready', '#5ad7a8']];
+  return `<header>
+    <button class="logo" data-go="journey" aria-label="RawToReady, the whole journey">${LOGO}RawToReady</button>
+    <nav class="track" aria-label="Stages">${stages.map(([id, label, colour]) =>
+      `<button data-go="${id}" style="--c:${colour}" ${page === id ? 'aria-current="page"' : ''}><i></i>${label}</button>`).join('<hr>')}</nav>
+    <span class="samp">${[D.sample ? 'Sample data' : '', period()].filter(Boolean).join(', ')}</span>
+  </header>`;
+}
+
+/* Journey: every row, from its source to where it ended up. */
+function flow() {
+  const top = 36, gap = 34, w = 9, W = 1480, x = [212, 726, 1150];
+  const unit = 412 / (total('read') || 1);
+  const H = top + 412 + Math.max(gap * (D.sources.length - 1), 102) + 16;
+  const start = { accepted: top };
+  start.repeats = top + total('accepted') * unit + 50;
+  start.rejected = start.repeats + total('repeats') * unit + 50;
+  const next = { ...start };
+  let shapes = '', labels = '';
+
+  const ribbon = (x0, y0, x1, y1, h, fill, tip) => {
+    const m = (x0 + x1) / 2;
+    return `<path class="r" d="M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}v${h}C${m},${y1 + h} ${m},${y0 + h} ${x0},${y0 + h}z" fill="${fill}" data-tip="${esc(tip)}"/>`;
+  };
+  const post = (px, y, h, fill) => `<rect x="${px}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"/>`;
+
+  let y = top;
+  const words = { accepted: 'accepted', repeats: 'dropped as repeats', rejected: 'held back' };
+  const landed = D.sources.map(s => {
+    const h = s.read * unit, mid = y + h / 2;
+    shapes += post(x[0], y, h, '#f2a65e');
+    labels += `<text x="${x[0] - 16}" y="${mid - 2}" text-anchor="end">${esc(s.label)}</text>
+      <text class="d" x="${x[0] - 16}" y="${mid + 16}" text-anchor="end">${s.format}, ${plural(s.read, 'row')}</text>`;
+    const at = next.accepted;
+    let from = y;
+    for (const kind in COLOUR) {
+      const band = s[kind] * unit;
+      if (!band) continue;
+      shapes += ribbon(x[0] + w, from, x[1], next[kind], band, `url(#to-${kind})`, `${s.label}: ${plural(s[kind], 'row')} ${words[kind]}`);
+      from += band;
+      next[kind] += band;
+    }
+    y += h + gap;
+    return { s, y: at };
+  });
+  for (const kind in COLOUR) shapes += post(x[1], start[kind], total(kind) * unit, COLOUR[kind]);
+
+  const reached = table => D.sources.filter(s => s.table === table);
+  y = top;
+  for (const [table, word, note] of [
+    ['voyages', 'voyages ready', `from ${num(sum(reached('voyages'), s => s.accepted))} accepted rows, with corrections`],
+    ['verifications', 'verifier answers', D.loads > 1 ? 'the same list is read on each load' : 'checked against each voyage'],
+    ['vessels', 'vessels', 'the register that names each ship'],
+  ]) {
+    if (!reached(table).length) continue;
+    const y0 = y;
+    for (const { s, y: from } of landed.filter(l => l.s.table === table)) {
+      shapes += ribbon(x[1] + w, from, x[2], y, s.accepted * unit, COLOUR.accepted, `${plural(s.accepted, 'accepted row')} from ${s.label}`);
+      y += s.accepted * unit;
+    }
+    const mid = (y0 + y) / 2;
+    shapes += post(x[2], y0, y - y0, COLOUR.accepted);
+    labels += `<text x="${x[2] + 24}" y="${mid + 3}"><tspan class="big">${num(D.rows_in[table])}</tspan> ${word}</text>
+      <text class="d" x="${x[2] + 24}" y="${mid + 23}">${note}</text>`;
+    y += 38;
+  }
+
+  const repeats = start.repeats + total('repeats') * unit / 2, rejected = start.rejected + total('rejected') * unit / 2;
+  labels += `<text x="${x[1] - 14}" y="24" text-anchor="middle">${num(total('accepted'))} accepted</text>
+    <text x="${x[1] + 24}" y="${repeats + 5}">${plural(total('repeats'), 'repeat')} dropped</text>
+    <text x="${x[1] + 24}" y="${rejected}">${plural(total('rejected'), 'row')} held back</text>
+    <text class="d" x="${x[1] + 24}" y="${rejected + 19}">kept with the reason, never deleted</text>`;
+  const gradients = Object.entries(COLOUR).map(([kind, c]) =>
+    `<linearGradient id="to-${kind}"><stop offset=".1" stop-color="#f2a65e"/><stop offset=".85" stop-color="${c}"/></linearGradient>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${num(total('read'))} rows read, ${num(total('accepted'))} accepted, ${num(total('repeats'))} repeats dropped, ${num(total('rejected'))} held back"><defs>${gradients}</defs>${shapes}${labels}</svg>`;
+}
+
+/* Raw: two clients' own names meeting at the shared name. */
+const translated = s => s.fields.filter(f => f.name !== f.shared).length;
+
+function names(left, right) {
+  const shared = [...new Set([left, right].filter(Boolean).flatMap(s => s.fields.map(f => f.shared)))];
+  const step = 49, W = 1480, box = 196, mid = W / 2;
+  const half = (s, name, isLeft, i) => {
+    const f = s && s.fields.find(x => x.shared === name);
+    if (!f) return '';
+    const y = 70 + i * step, same = f.name === f.shared;
+    const dot = isLeft ? 518 : 962, edge = isLeft ? mid - box / 2 : mid + box / 2;
+    // The tiny slope matters: browsers don't paint a gradient on a perfectly flat line.
+    return `<path d="M${dot},${y}L${edge},${y + .01}" stroke="${same ? '#b9d3c7' : `url(#from-${isLeft ? 'left' : 'right'})`}" stroke-width="${same ? 2 : 3}"/>
+      <circle cx="${dot}" cy="${y}" r="5" fill="${same ? '#b9d3c7' : '#f2a65e'}"/>
+      <text class="k" x="${isLeft ? 34 : W - 34}" y="${y + 5}" ${isLeft ? '' : 'text-anchor="end"'}>${esc(f.name.replace(/\./g, ' › '))}</text>
+      <text class="m" x="${isLeft ? 500 : 980}" y="${y + 5}" ${isLeft ? 'text-anchor="end"' : ''}>${esc(f.value.length > 24 ? f.value.slice(0, 23) + '…' : f.value)}</text>`;
+  };
+  const rows = shared.map((name, i) => `${half(left, name, true, i)}${half(right, name, false, i)}
+    <rect x="${mid - box / 2}" y="${53 + i * step}" width="${box}" height="34" rx="9" fill="#0b211a"/>
+    <text class="k" x="${mid}" y="${75 + i * step}" text-anchor="middle" style="fill:#fff">${esc(name)}</text>`).join('');
+  const gradient = (id, from, to) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${from}" x2="${to}" y1="0" y2="0"><stop stop-color="#f2a65e"/><stop offset="1" stop-color="#14835d"/></linearGradient>`;
+  return `<svg class="join" viewBox="0 0 ${W} ${shared.length * step + 66}" role="img" aria-label="How each client's names match the shared names">
+    <defs>${gradient('from-left', 518, 642)}${gradient('from-right', 962, 838)}</defs>
+    ${left ? `<text x="34" y="33"><tspan class="k">${esc(left.label)}</tspan><tspan class="m" dx="8">${left.format}</tspan></text>` : ''}
+    <text x="${mid}" y="33" text-anchor="middle" class="k">Shared name</text>
+    ${right ? `<text x="${W - 34}" y="33" text-anchor="end"><tspan class="m">${right.format}</tspan><tspan class="k" dx="8">${esc(right.label)}</tspan></text>` : ''}${rows}</svg>`;
+}
+
+/* Checked: rejected rows, the same row sent again counted once. */
+function heldBack() {
+  const found = new Map();
+  for (const s of D.sources) for (const row of s.held) {
+    const key = JSON.stringify([s.label, row]);
+    found.set(key, { ...row, source: s.label, times: (found.get(key)?.times || 0) + 1 });
+  }
+  return [...found.values()];
+}
+
+function heldCard({ failures: [first, ...rest], source, times, ...row }) {
+  const route = [row.departure_port, row.arrival_port].filter(Boolean).join(' to ');
+  const also = rest.map(f => `Also ${f.reason.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}: ${f.value ?? 'empty'}`).join('. ');
+  return `<article class="no"><span class="t">${esc(source)}</span>
+    <div class="v ${first?.value == null ? 'e' : ''}" title="${esc(first?.value)}">${esc(first?.value ?? 'empty')}</div>
+    <p>${esc(first?.reason ?? 'Failed a check that has since been removed')}</p>
+    <small>${esc(also || route)}</small>
+    <small>${row.voyage_no ? `Voyage ${esc(row.voyage_no)}` : `IMO ${esc(row.imo_number ?? 'missing')}`}${times > 1 ? `, held back ${times} times` : ''}</small></article>`;
+}
+
+/* Ready: one lane per vessel, one bar per voyage. */
+const visible = () => D.voyages.filter(v => !client || v.client === client);
+
+function timeline() {
+  const shown = visible(), left = 214, right = 1110, W = 1480, top = 48, lane = 74;
+  const months = [];
+  if (sailed.length) {
+    const last = sailed[sailed.length - 1];
+    for (let [y, m] = sailed[0].split('-').map(Number); `${y}-${String(m).padStart(2, '0')}` <= last.slice(0, 7); m === 12 ? (y++, m = 1) : m++) {
+      months.push({ key: `${y}-${String(m).padStart(2, '0')}`, start: Date.UTC(y, m - 1, 1), end: Date.UTC(y, m, 1) });
+    }
+  }
+  const t0 = months[0]?.start, t1 = months[months.length - 1]?.end;
+  const x = t => left + (t - t0) / (t1 - t0) * (right - left);
+  const ids = [...new Set(shown.map(v => v.imo_number))], bottom = top + ids.length * lane;
+  const lanes = ids.map(id => {
+    const own = shown.filter(v => v.imo_number === id), ship = D.vessels[id];
+    const co2 = sum(own, v => v.reported_co2_t), work = (ship?.deadweight_t || 0) * sum(own, v => v.distance_nm);
+    return { id, own, ship, co2, intensity: work ? co2 * 1e6 / work : null };
+  });
+  const highest = Math.max(...lanes.map(l => l.intensity || 0)) || 1;
+
+  // ponytail: month labels thin out past a year; add a date filter when a client has several years of voyages.
+  const every = Math.ceil(months.length / 12), roomy = months.length <= 4;
+  let out = months.map((m, i) => {
+    const co2 = sum(shown.filter(v => v.departure_date?.startsWith(m.key)), v => v.reported_co2_t);
+    const label = date(m.key + '-01', roomy ? { month: 'long' } : { month: 'short', year: 'numeric' });
+    return `<rect x="${x(m.start)}" y="${top - 6}" width="${x(m.end) - x(m.start)}" height="${bottom - top + 6}" fill="${i % 2 ? '#fff' : '#f5f9f7'}"/>
+      ${i % every ? '' : `<text class="k" x="${x(m.start) + (roomy ? 13 : 4)}" y="27" ${roomy ? '' : 'style="font-size:12px"'}>${label}</text>`}
+      ${roomy ? `<text class="m" x="${x(m.end) - 13}" y="27" text-anchor="end">${num(co2)} t CO2</text>` : ''}`;
+  }).join('');
+  out += `<text class="k" x="${right + 34}" y="27">CO2</text><text class="k" x="${right + 136}" y="27">CO2 intensity, g/t·nm</text>`;
+
+  lanes.forEach(({ id, own, ship, co2, intensity }, i) => {
+    const y = top + i * lane;
+    out += `<line x1="24" x2="${W - 24}" y1="${y + lane - 6}" y2="${y + lane - 6}" stroke="#e3ece7"/>
+      <text class="k" x="28" y="${y + 30}" style="font-size:16px">${ship ? esc(ship.name) : 'Unknown vessel'}</text>
+      <text class="m" x="28" y="${y + 49}">${ship ? esc([ship.type, ship.client].filter(Boolean).join(', ')) : 'IMO ' + esc(id)}</text>`;
+    out += own.filter(v => v.departure_date).map(v => {
+      const a = x(at(v.departure_date)), w = Math.max(x(at(v.arrival_date || v.departure_date)) - a, 9);
+      const route = `${v.departure_port ?? '?'} → ${v.arrival_port ?? '?'}`, room = w - (v.status === 'bad' ? 38 : 20);
+      const text = [route, v.voyage_no].find(t => t.length * 7.2 < room) || '';
+      return `<g class="bar" tabindex="0" role="button" aria-pressed="${v.id === picked}" data-v="${v.id}" aria-label="${esc(vesselName(v))} voyage ${esc(v.voyage_no)}, ${STATUS[v.status][0]}"
+          data-tip="${esc(`${route}, ${day(v.departure_date)} to ${day(v.arrival_date)}: ${v.reason || STATUS.ok[0]}`)}">
+        <rect class="sel" x="${a - 3}" y="${y + 12}" width="${w + 6}" height="41" rx="10" fill="none"/>
+        <rect class="b" x="${a}" y="${y + 15}" width="${w}" height="35" rx="7" fill="${STATUS[v.status][1]}"/>
+        ${v.status === 'wait' && text ? `<rect x="${a + 6}" y="${y + 22}" width="${text.length * 7 + 10}" height="21" rx="5" fill="#fff"/>` : ''}
+        ${text ? `<text class="w" x="${a + 11}" y="${y + 37}" ${v.status === 'wait' ? 'style="fill:#6b4700"' : ''}>${esc(text)}</text>` : ''}
+        ${v.status === 'bad' ? `<text class="w" x="${a + w - 14}" y="${y + 38}" text-anchor="middle" style="font-weight:700;font-size:15px">!</text>` : ''}</g>`;
+    }).join('');
+    out += `<text class="k" x="${right + 34}" y="${y + 38}">${num(co2)} t</text>`;
+    out += intensity == null
+      ? `<text class="m" x="${right + 136}" y="${y + 37}">Capacity not known</text>`
+      : `<rect x="${right + 136}" y="${y + 27}" width="${intensity / highest * 150}" height="11" rx="3" fill="#b9d3c7"/>
+         <text class="k" x="${right + 145 + intensity / highest * 150}" y="${y + 37}">${num(intensity, 2)}</text>`;
+  });
+  return `<svg class="tl" viewBox="0 0 ${W} ${bottom + 2}" role="group" aria-label="Voyages by vessel, ${period()}">${out}</svg>`;
+}
+
+function details() {
+  const v = D.voyages[picked], gap = v.co2_difference_pct;
+  const colour = { ok: '#14835d', wait: '#8a5c00', bad: '#c23b26' }[v.status];
+  const longest = Math.max(v.reported_co2_t || 0, v.verified_co2_t || 0) || 1;
+  const bar = (label, value, fill) => value == null
+    ? `<span>${label}</span><span>No figure yet</span><b>–</b>`
+    : `<span>${label}</span><i style="width:${value / longest * 100}%;background:${fill}"></i><b>${num(value, 1)} t</b>`;
+  let advice = 'The client needs to correct it and send it again.';
+  if (gap === 0) advice = 'The two figures are practically the same.';
+  else if (gap != null) advice = `The client's figure is ${num(Math.abs(gap), 1)}% ${gap < 0 ? 'below' : 'above'} the verifier's.`;
+  else if (v.status === 'wait') advice = 'Nothing to correct. It clears when the verifier confirms it.';
+  else if (!vessel(v)) advice = 'Add the vessel to the register to place this voyage.';
+  return `<div class="det">
+    <div><h2>${esc(vesselName(v))}, voyage ${esc(v.voyage_no)}</h2><p>${esc(v.departure_port ?? 'Unknown port')} to ${esc(v.arrival_port ?? 'unknown port')}</p>
+      <p>${day(v.departure_date)} to ${day(v.arrival_date, true)}, ${num(v.distance_nm)} nm, ${num(v.fuel_t, 1)} t of fuel</p></div>
+    <div class="cmp">${bar('Reported', v.reported_co2_t, '#10231c')}${bar('Verified', v.verified_co2_t, '#14835d')}</div>
+    <div><p class="say" style="--k:${colour}">${esc(v.reason || 'Verified, and the figures match')}</p><p>${advice}</p></div></div>`;
+}
+
+const swatch = status => `<svg width="26" height="17"><rect width="26" height="17" rx="5" fill="${STATUS[status][1]}"/>${status === 'bad' ? '<text x="13" y="13" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">!</text>' : ''}</svg>`;
+const figure = (big, label, unit = '') => `<div class="fig"><b>${big}${unit && ` <small>${unit}</small>`}</b><span>${label}</span></div>`;
+const select = (id, label, options, current) => `<label class="pick">${label}<select id="${id}">${options.map(([value, text]) =>
+  `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+const page = (id, title, intro, side, body) => `${header(id)}<main class="pg"><div class="head"><div><h1>${title}</h1>${intro}</div><div class="r">${side}</div></div>${body}</main>`;
+
+const PAGES = {
+  journey() {
+    const most = clients.reduce((a, b) => translated(b) > translated(a) ? b : a, clients[0] || { label: '', fields: [] });
+    const verified = D.voyages.filter(v => v.status === 'ok').length;
+    return `${header('journey')}
+      <section class="hero"><h1><span>${num(total('read'))} raw rows</span> in, <b>${plural(D.voyages.length, 'voyage')}</b> ready to report</h1>
+        <p>Every row from ${small(D.sources.length)} source${D.sources.length === 1 ? '' : 's'}, over ${small(D.loads)} load${D.loads === 1 ? '' : 's'}: where it came from and where it ended up.</p><div class="flow">${flow()}</div></section>
+      <section class="three">
+        <div><h2>Raw</h2><p>Each source names things its own way. ${translated(most) ? `${translated(most)} of ${esc(most.label)}'s names are translated, with no new code.` : 'The configuration file matches them up.'}</p><button class="go" data-go="raw">See the names line up</button></div>
+        <div><h2>Checked</h2><p>${plural(checks, 'check')} look for missing, impossible and future values. Anything that fails is held back.</p><button class="go" data-go="checked">See what was held back</button></div>
+        <div><h2>Ready</h2><p>${num(sum(D.voyages, v => v.reported_co2_t))} t of CO2 across ${plural(D.voyages.length, 'voyage')}. ${num(verified)} ${verified === 1 ? 'is' : 'are'} verified and matching so far.</p><button class="go" data-go="ready">Open the voyages</button></div>
+      </section>`;
+  },
+  raw() {
+    const [left, right] = [clients[0], clients[compared]];
+    const added = D.sources.flatMap(s => s.new_columns.map(c => [s.label, c]));
+    const side = figure(sum([left, right].filter(Boolean), translated), 'names translated')
+      + (added.length ? figure(added.length, `new column${added.length === 1 ? '' : 's'} picked up later`) : '')
+      + (clients.length > 2 ? select('compared', `Compare ${esc(left.label)} with`, clients.slice(1).map((s, i) => [String(i + 1), s.label]), String(compared)) : '');
+    const note = added.length ? `<p class="note">${added.map(([s, c]) => `${esc(s)} started sending <b>${esc(c)}</b>`).join(', and ')} in a later file. New columns are added without breaking earlier rows.</p>` : '';
+    return page('raw', 'Same facts, different names', '<p>One row from each client. The configuration file says what each name means, so both land in one table.</p>',
+      side, `<div class="wrap x">${names(left, right)}</div>${note}`);
+  },
+  checked() {
+    const cards = heldBack(), listed = sum(D.sources, s => s.held.length), rejected = total('rejected');
+    const legend = D.sources.map(s => {
+      const caught = s.checks.filter(c => c.caught).length;
+      return `<div class="dr"><b>${esc(s.label)}</b><span>${caught ? caught + ' caught something' : 'all passed'}</span><div>${s.checks.map(c =>
+        `<i class="${c.caught ? 'f' : ''}" role="img" aria-label="${esc(c.name)}: ${c.caught ? 'caught a bad row' : 'nothing found'}" data-tip="${esc(c.name)}: ${c.caught ? 'caught a bad row' : 'nothing found'}">${c.caught ? '!' : '✓'}</i>`).join('')}</div></div>`;
+    }).join('');
+    return page('checked', 'Held back, with the reason',
+      `<p>These are the exact values that failed. The rows are kept, so anyone can see why a figure is missing from a report.${listed < rejected ? ` Showing the latest ${num(listed)}.` : ''}</p>`,
+      figure(num(rejected), 'checked rows held back', `of ${num(total('accepted') + rejected)}`),
+      `<div class="chk"><div class="held">${cards.map(heldCard).join('') || '<p>Nothing was held back.</p>'}</div>
+        <aside class="wrap dots"><h2>${plural(checks, 'check')}</h2><p>One square per check. Point at it to read it.</p>${legend}</aside></div>`);
+  },
+  ready() {
+    const shown = visible();
+    const options = [['', 'All clients'], ...[...new Set(D.voyages.map(v => v.client))].sort().map(c => [c, c])];
+    return page('ready', 'Every voyage, start to finish',
+      `<div class="key" style="margin-top:11px">${Object.keys(STATUS).map(s => `<span>${swatch(s)}${STATUS[s][0]}</span>`).join('')}</div>`,
+      figure(num(sum(shown, v => v.reported_co2_t)), 'reported', 't CO2') + figure(shown.filter(v => v.status === 'ok').length, 'verified and matching', `of ${shown.length}`) + select('client', 'Client', options, client),
+      `<div class="wrap"><div class="x">${timeline()}</div>${details()}</div>`);
+  },
+};
+
+function draw() { $('#app').innerHTML = (PAGES[location.hash.slice(1)] || PAGES.journey)(); }
+
+function act(target) {
+  const link = target.closest('[data-go]'), bar = target.closest('[data-v]');
+  if (link) location.hash = link.dataset.go;
+  if (bar) { picked = Number(bar.dataset.v); draw(); $(`[data-v="${picked}"]`).focus(); }
+}
+addEventListener('hashchange', () => { draw(); scrollTo(0, 0); });
+addEventListener('click', event => act(event.target));
+addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('[data-v]')) { event.preventDefault(); act(event.target); }
+});
+addEventListener('change', event => {
+  const { id, value } = event.target;
+  if (id === 'client') {
+    client = value;
+    const shown = visible();
+    if (!shown.some(v => v.id === picked)) picked = (shown.find(v => v.status !== 'ok') || shown[0]).id;
+  } else if (id === 'compared') compared = Number(value);
+  draw();
+  $('#' + id).focus();
+});
+addEventListener('mousemove', event => {
+  const target = event.target.closest('[data-tip]'), tip = $('#tip');
+  tip.style.opacity = target ? 1 : 0;
+  if (!target) return;
+  tip.textContent = target.dataset.tip;
+  tip.style.left = Math.min(event.clientX + 14, innerWidth - tip.offsetWidth - 10) + 'px';
+  tip.style.top = event.clientY + 18 + 'px';
+});
+draw();
+</script>
+</body>
+</html>

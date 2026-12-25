@@ -4,9 +4,9 @@
 
 **Different clients, different formats, one emissions report.** RawToReady takes vessel and voyage data from clients who each send it their own way, translates it into one shared layout, sets bad records aside with the reason, and prepares the emissions reports.
 
-![Report overview: CO2 by client and month, CO2 intensity by vessel, and voyages to review](docs/images/report-overview.png)
+![RawToReady dashboard: 72 raw rows from four sources flow into 20 voyages ready to report, with 5 repeats dropped and 10 rows held back](docs/images/journey.png)
 
-*Charts drawn from the demo's report tables. RawToReady produces the tables; it doesn't include a dashboard.*
+*The dashboard RawToReady builds at the end of the demo. Every row is accounted for, from the source it came from to where it ended up.*
 
 ## The problem
 
@@ -33,7 +33,8 @@ So in RawToReady, a source is described in a configuration file: where it is, wh
 | **Storage** | ![Delta Lake](https://img.shields.io/badge/Delta_Lake-0f766e?style=flat-square) | Bronze, Silver and Gold tables that can be updated safely and read as they were at an earlier version |
 | **Sources** | ![CSV](https://img.shields.io/badge/CSV-1f6feb?style=flat-square) ![JSON](https://img.shields.io/badge/JSON-1f6feb?style=flat-square&logo=json&logoColor=white) ![REST API](https://img.shields.io/badge/REST_API-1f6feb?style=flat-square) | Client files, and the verifier's API read page by page with retries |
 | **Configuration** | ![Pydantic](https://img.shields.io/badge/Pydantic-1f6feb?style=flat-square&logo=pydantic&logoColor=white) | The configuration file is checked before a run starts |
-| **Quality** | ![pytest](https://img.shields.io/badge/pytest-475569?style=flat-square&logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-475569?style=flat-square&logo=ruff&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-475569?style=flat-square&logo=githubactions&logoColor=white) | 29 automated tests, 9 of them on real Spark, run on every push |
+| **Dashboard** | ![HTML](https://img.shields.io/badge/HTML-1f6feb?style=flat-square&logo=html5&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1f6feb?style=flat-square) ![JavaScript](https://img.shields.io/badge/JavaScript-1f6feb?style=flat-square&logo=javascript&logoColor=white) | One page that opens in a browser, with no server or extra packages |
+| **Quality** | ![pytest](https://img.shields.io/badge/pytest-475569?style=flat-square&logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-475569?style=flat-square&logo=ruff&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-475569?style=flat-square&logo=githubactions&logoColor=white) | 40 automated tests, 9 of them on real Spark, run on every push |
 | **Cloud** | ![Databricks](https://img.shields.io/badge/Databricks-b45309?style=flat-square&logo=databricks&logoColor=white) | Four notebooks and a job definition, not yet run on a live workspace |
 
 ## What is now automatic
@@ -47,11 +48,20 @@ So in RawToReady, a source is described in a configuration file: where it is, wh
 | Handling corrections | A newer version updates the voyage. An older one arriving late is ignored |
 | Coping with new columns | They are added without breaking earlier data |
 | Reading the verifier's API | It reads page by page, and waits and tries again when the API is busy |
+| Showing the result | A dashboard is written from the finished tables, with no figures typed in by hand |
 | Knowing what to look at | Voyages that are unverified, rejected or don't match the verifier's figure are listed with the reason |
 
 ## What you get
 
-Three reports: CO2 by client each month, CO2 by vessel each quarter, and a list of voyages that need a person to look at them.
+Three reports: CO2 by client each month, CO2 by vessel each quarter, and a list of voyages that need a person to look at them. The dashboard brings the main figures together.
+
+**Every voyage, and whether its figures can be trusted yet.** Pick a client, or click a voyage to compare the reported and verified CO2.
+
+![Timeline of 20 voyages by vessel, coloured by whether each is verified, waiting or needs fixing](docs/images/ready.png)
+
+**Every rejected row, with the value that failed and the reason.**
+
+![Rejected rows, such as a date in 2099, a distance of zero and negative fuel, next to the 31 checks](docs/images/checked.png)
 
 <details>
 <summary><b>See the figures as tables</b></summary>
@@ -87,11 +97,13 @@ Three reports: CO2 by client each month, CO2 by vessel each quarter, and a list 
 
 </details>
 
-The slipped decimal point shows why this list matters. The first batch reports 524 tonnes of fuel for one of MV Birch's voyages, the figure doesn't match the verifier's, and the voyage is listed. The correction to 52.4 arrives in the second batch and the voyage drops off the list.
+The slipped decimal point shows why the review list matters. The first batch reports 524 tonnes of fuel for one of MV Birch's voyages, the figure doesn't match the verifier's, and the voyage is listed. The correction to 52.4 arrives in the second batch and the voyage drops off the list.
 
 ## Adding a client
 
-![Client A sends CSV and Client B sends nested JSON; both become rows in one shared voyage table](docs/images/two-formats-one-table.png)
+Two clients can send the same facts under different names. The configuration file says which name means what:
+
+![Client A's CSV names and Client B's nested JSON names joined to one set of shared names](docs/images/raw.png)
 
 This is how Client B's nested JSON is translated, from [`configs/pipelines.json`](configs/pipelines.json):
 
@@ -125,6 +137,7 @@ flowchart TB
     D -->|fail| Q["Set aside, with reasons"]
     S --> F["Gold: vessels, dates, voyages and CO2"]
     F --> G["Client, vessel and review reports"]
+    G --> H["Dashboard"]
 ```
 
 | Stage | What happens |
@@ -154,10 +167,11 @@ pip install -e ".[dev]"
 
 lakehouse demo --clean           # first load, then a second batch with corrections and new columns
 lakehouse run --use-mock-api     # a normal run, with the built-in verifier API
-pytest                           # all 29 tests
+lakehouse dashboard              # rebuild the dashboard after a run
+pytest                           # all 40 tests
 ```
 
-`--clean` deletes earlier results in `data/lakehouse` before the demo starts.
+`--clean` deletes earlier results in `data/lakehouse` before the demo starts. When the demo ends, open `data/lakehouse/dashboard.html` in a browser.
 
 ### On Databricks
 

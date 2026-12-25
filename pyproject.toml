@@ -31,6 +31,9 @@ lakehouse = "lakehouse.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+lakehouse = ["*.html"]
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
