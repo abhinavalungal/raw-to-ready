@@ -36,7 +36,7 @@ So in RawToReady, a source is described in a configuration file: where it is, wh
 | **Sources** | ![CSV](https://img.shields.io/badge/CSV-1f6feb?style=flat-square) ![JSON](https://img.shields.io/badge/JSON-1f6feb?style=flat-square&logo=json&logoColor=white) ![REST API](https://img.shields.io/badge/REST_API-1f6feb?style=flat-square) | Client files, and the verifier's API read page by page with retries |
 | **Configuration** | ![Pydantic](https://img.shields.io/badge/Pydantic-1f6feb?style=flat-square&logo=pydantic&logoColor=white) | The configuration file is checked before a run starts |
 | **Dashboard** | ![HTML](https://img.shields.io/badge/HTML-1f6feb?style=flat-square&logo=html5&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-1f6feb?style=flat-square) ![JavaScript](https://img.shields.io/badge/JavaScript-1f6feb?style=flat-square&logo=javascript&logoColor=white) | One page that opens in a browser, with no server or extra packages |
-| **Quality** | ![pytest](https://img.shields.io/badge/pytest-475569?style=flat-square&logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-475569?style=flat-square&logo=ruff&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-475569?style=flat-square&logo=githubactions&logoColor=white) | 40 automated tests, 9 of them on real Spark, run on every push |
+| **Quality** | ![pytest](https://img.shields.io/badge/pytest-475569?style=flat-square&logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-475569?style=flat-square&logo=ruff&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-475569?style=flat-square&logo=githubactions&logoColor=white) | 51 automated tests, 9 of them on real Spark, run on every push |
 | **Cloud** | ![Databricks](https://img.shields.io/badge/Databricks-b45309?style=flat-square&logo=databricks&logoColor=white) | Four notebooks and a job definition, not yet run on a live workspace |
 
 ## What is now automatic
@@ -63,7 +63,7 @@ Three reports: CO2 by client each month, CO2 by vessel each quarter, and a list 
 
 **Every rejected row, with the value that failed and the reason.**
 
-![Rejected rows, such as a date in 2099, a distance of zero and negative fuel, next to the 31 checks](docs/images/checked.png)
+![Rejected rows laid out under the rules, with the values that broke one in red, such as a date in 2099, a distance of zero and negative fuel](docs/images/checked.png)
 
 <details>
 <summary><b>See the figures as tables</b></summary>
@@ -105,7 +105,7 @@ The slipped decimal point shows why the review list matters. The first batch rep
 
 Two clients can send the same facts under different names. The configuration file says which name means what:
 
-![Client A's CSV names and Client B's nested JSON names joined to one set of shared names](docs/images/raw.png)
+![Lines join each name in Client A's CSV and Client B's nested JSON to its shared name in one table](docs/images/raw.png)
 
 This is how Client B's nested JSON is translated, from [`configs/pipelines.json`](configs/pipelines.json):
 
@@ -170,7 +170,7 @@ pip install -e ".[dev]"
 lakehouse demo --clean           # first load, then a second batch with corrections and new columns
 lakehouse run --use-mock-api     # a normal run, with the built-in verifier API
 lakehouse dashboard              # rebuild the dashboard after a run
-pytest                           # all 40 tests
+pytest                           # all 51 tests
 ```
 
 `--clean` deletes earlier results in `data/lakehouse` before the demo starts. When the demo ends, open `data/lakehouse/dashboard.html` in a browser.

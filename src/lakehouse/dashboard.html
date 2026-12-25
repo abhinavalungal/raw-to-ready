@@ -48,6 +48,7 @@ main.pg { padding: 34px 44px 44px; }
 .head h1 { font-size: 35px; letter-spacing: -1.4px; line-height: 1.14; font-weight: 600; }
 .head p { color: var(--mut); margin-top: 7px; max-width: 68ch; }
 .head .r { margin-left: auto; display: flex; gap: 40px; align-items: end; }
+.checked .head h1 span { color: #c8402b; }
 .fig b { display: block; font-size: 35px; letter-spacing: -1.4px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
 .fig b small { font-size: 17px; letter-spacing: 0; color: var(--mut); font-weight: 500; }
 .fig span { color: var(--mut); font-size: 14px; white-space: nowrap; }
@@ -78,31 +79,43 @@ main.pg { padding: 34px 44px 44px; }
 .say { font-size: 16.5px; font-weight: 600; letter-spacing: -.2px; margin-top: 0!important; color: var(--k)!important; }
 .note { color: var(--mut); margin-top: 17px; }
 .note b { color: var(--ink); }
+.dark { background: var(--deep); color: #eaf4ef; }
+body:has(.dark) { background: var(--deep); }
+.dark .head h1 span { color: var(--raw); }
+.dark .head h1 b { color: var(--mint); font-weight: 600; }
+.dark .head p, .dark .key, .dark .note { color: #a9c2b7; }
+.dark .note b { color: #eaf4ef; }
+.dark .pick { color: #a9c2b7; }
 .join { display: block; width: 100%; min-width: 1080px; height: auto; }
-.join text { font-variant-numeric: normal; font-family: inherit; font-size: 15px; fill: var(--ink); }
-.join .m { fill: var(--mut); font-size: 14px; }
+.join text { font-variant-numeric: normal; font-family: inherit; font-size: 14.5px; fill: #eaf4ef; }
+.join .m { fill: #a9c2b7; }
 .join .k { font-weight: 600; }
-.held { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; }
-.no { overflow-wrap: anywhere; background: #fff; border: 1px solid var(--line); border-radius: 18px 18px 18px 5px; padding: 27px 24px 27px; position: relative; }
-.no .v { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: normal; font-size: 33px; letter-spacing: -1.3px; margin-bottom: 5px; font-weight: 600; color: var(--coral); line-height: 1.25; white-space: nowrap; }
-.no .v.e { color: var(--mut); font-style: italic; font-weight: 500; }
-.no p { font-weight: 600; }
-.no small { display: block; color: var(--mut); font-size: 13.5px; margin-top: 3px; }
-.no .t { position: absolute; right: 21px; top: 17px; color: var(--mut); font-size: 13.5px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chk { display: grid; grid-template-columns: minmax(0,1fr) 370px; gap: 28px; align-items: start; }
-.dots { padding: 26px 26px 20px; }
-.dots h2 { font-size: 18px; letter-spacing: -.4px; }
-.dots>p { color: var(--mut); font-size: 14px; margin: 3px 0 17px; }
-.dr { padding: 21px 0; border-top: 1px solid var(--line); }
-.dr div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.dr i { width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; background: #d6ebe1; color: var(--green); font: 700 13px Inter; }
-.dr i.f { background: var(--coral); color: #fff; }
-.dr span { float: right; color: var(--mut); font-size: 14px; }
+.join .t { font-size: 17px; font-weight: 600; }
+.join .sheet text { fill: var(--ink); }
+.join .sheet .m { fill: var(--mut); }
+.join path { fill: none; stroke-width: 2.5; }
+.join [data-f] { transition: opacity .15s; }
+.join.tracing [data-f]:not(.on) { opacity: .18; }
+.join .on path { stroke-width: 4; }
+.join .on .hit { fill: #dff3ea; }
+.join [data-f]:focus { outline: none; }
+.join [data-f]:focus-visible .hit { stroke: var(--green); stroke-width: 2; }
+.held { width: 100%; min-width: 1350px; table-layout: fixed; border-collapse: separate; border-spacing: 4px; padding: 14px 20px 18px; text-align: left; }
+.held th, .held td { font-size: 14px; font-weight: 400; line-height: 1.35; padding: 0 7px; }
+.held col.who { width: 183px; }
+.held col.why { width: 16.5%; }
+.held thead th { vertical-align: bottom; padding-bottom: 6px; overflow-wrap: anywhere; }
+.held b { display: block; font-weight: 600; }
+.held small { display: block; font-size: 13px; color: var(--mut); }
+.held .src th { padding: 15px 7px 5px; border-top: 1px solid var(--line); color: var(--mut); }
+.held .src b { display: inline; color: var(--ink); font-size: 16px; margin-right: 12px; }
+.held .c { height: 44px; border-radius: 8px; background: #ecf4f0; color: var(--mut); font-size: 13.5px; font-variant-numeric: normal; letter-spacing: -.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.held .c.bad { background: #c8402b; color: #fff; font-weight: 700; }
+.held .why { padding-left: 10px; padding-right: 0; overflow-wrap: anywhere; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; border-radius: 9px; padding: 7px 11px; opacity: 0; z-index: 9; max-width: 300px; }
 @media (max-width:1200px) {
   .head { flex-wrap: wrap; }
   .head .r { margin-left: 0; }
-  .chk { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width:820px) {
   header { grid-template-columns: 1fr; padding: 15px 18px; gap: 12px; }
@@ -110,10 +123,11 @@ main.pg { padding: 34px 44px 44px; }
   .track hr { width: 16px; margin: 0 7px; }
   .hero { padding: 18px; }
   .hero h1 { font-size: 31px; letter-spacing: -1.1px; }
-  .three, .held, .det { grid-template-columns: minmax(0,1fr); }
+  .three, .det { grid-template-columns: minmax(0,1fr); }
   .three { padding: 0 18px; }
   .three div, .three div+div { padding: 20px 0; border-left: 0; border-bottom: 1px solid var(--line); }
   main.pg { padding: 22px 18px; }
+  .head { gap: 20px; }
   .head h1 { font-size: 27px; }
   .head .r { flex-wrap: wrap; gap: 20px; }
   .det>div+div { border-left: 0; border-top: 1px solid var(--line); }
@@ -248,32 +262,62 @@ function flow() {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${num(total('read'))} rows read, ${num(total('accepted'))} accepted, ${num(total('repeats'))} repeats dropped, ${num(total('rejected'))} held back"><defs>${gradients}</defs>${shapes}${labels}</svg>`;
 }
 
-/* Raw: two clients' own names meeting at the shared name. */
+/* Raw: each client's own row on the left, the one table they share on the right. */
 const translated = s => s.fields.filter(f => f.name !== f.shared).length;
+const arrivedLater = s => s.new_columns.filter(c => !s.fields.some(f => f.shared === c));
+const clip = (s, n) => esc(s.length > n ? s.slice(0, n - 1) + '…' : s);
+const LINK = { new: 'stroke="url(#link)"', same: 'stroke="#56776a"', later: 'stroke="#5ad7a8" stroke-dasharray="2 7" stroke-linecap="round"' };
 
-function names(left, right) {
-  const shared = [...new Set([left, right].filter(Boolean).flatMap(s => s.fields.map(f => f.shared)))];
-  const step = 49, W = 1480, box = 196, mid = W / 2;
-  const half = (s, name, isLeft, i) => {
-    const f = s && s.fields.find(x => x.shared === name);
-    if (!f) return '';
-    const y = 70 + i * step, same = f.name === f.shared;
-    const dot = isLeft ? 518 : 962, edge = isLeft ? mid - box / 2 : mid + box / 2;
-    // The tiny slope matters: browsers don't paint a gradient on a perfectly flat line.
-    return `<path d="M${dot},${y}L${edge},${y + .01}" stroke="${same ? '#b9d3c7' : `url(#from-${isLeft ? 'left' : 'right'})`}" stroke-width="${same ? 2 : 3}"/>
-      <circle cx="${dot}" cy="${y}" r="5" fill="${same ? '#b9d3c7' : '#f2a65e'}"/>
-      <text class="k" x="${isLeft ? 34 : W - 34}" y="${y + 5}" ${isLeft ? '' : 'text-anchor="end"'}>${esc(f.name.replace(/\./g, ' › '))}</text>
-      <text class="m" x="${isLeft ? 500 : 980}" y="${y + 5}" ${isLeft ? 'text-anchor="end"' : ''}>${esc(f.value.length > 24 ? f.value.slice(0, 23) + '…' : f.value)}</text>`;
-  };
-  const rows = shared.map((name, i) => `${half(left, name, true, i)}${half(right, name, false, i)}
-    <rect x="${mid - box / 2}" y="${53 + i * step}" width="${box}" height="34" rx="9" fill="#0b211a"/>
-    <text class="k" x="${mid}" y="${75 + i * step}" text-anchor="middle" style="fill:#fff">${esc(name)}</text>`).join('');
-  const gradient = (id, from, to) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${from}" x2="${to}" y1="0" y2="0"><stop stop-color="#f2a65e"/><stop offset="1" stop-color="#14835d"/></linearGradient>`;
-  return `<svg class="join" viewBox="0 0 ${W} ${shared.length * step + 66}" role="img" aria-label="How each client's names match the shared names">
-    <defs>${gradient('from-left', 518, 642)}${gradient('from-right', 962, 838)}</defs>
-    ${left ? `<text x="34" y="33"><tspan class="k">${esc(left.label)}</tspan><tspan class="m" dx="8">${left.format}</tspan></text>` : ''}
-    <text x="${mid}" y="33" text-anchor="middle" class="k">Shared name</text>
-    ${right ? `<text x="${W - 34}" y="33" text-anchor="end"><tspan class="m">${right.format}</tspan><tspan class="k" dx="8">${esc(right.label)}</tspan></text>` : ''}${rows}</svg>`;
+function names(sides) {
+  const W = 1480, card = 520, sheet = 860, line = 23, head = 48, gap = 18;
+  const shared = [...new Set([...sides.flatMap(s => s.fields.map(f => f.shared)), ...sides.flatMap(arrivedLater)])];
+  const ports = [];
+  let top = 0, cards = '';
+  for (const s of sides) {
+    let y = top + 60, group = '', lines = '';
+    for (const f of [...s.fields, ...arrivedLater(s).map(c => ({ name: c, shared: c, later: true }))]) {
+      const path = f.name.split('.'), name = path.pop(), parent = path.join(' › ');
+      if (parent && parent !== group) { lines += `<text class="m" x="26" y="${y}">${clip(parent, 26)}</text>`; y += line; }
+      group = parent;
+      lines += `<g data-f="${esc(f.shared)}"><text class="k" x="${parent ? 50 : 26}" y="${y}">${clip(name, 26)}</text>
+        <text class="m" x="250" y="${y}">${f.later ? 'added in a later file' : clip(f.value, 30)}</text></g>`;
+      ports.push({ y: y - 5, shared: f.shared, kind: f.later ? 'later' : f.name === f.shared ? 'same' : 'new' });
+      y += line;
+    }
+    const h = y - top - 4;
+    cards += `<rect y="${top}" width="${card}" height="${h}" rx="16" fill="#14332a"/>
+      <text class="t" x="26" y="${top + 32}">${clip(s.label, 26)}</text><text class="m" x="250" y="${top + 32}">${s.format}</text>${lines}`;
+    top += h + gap;
+  }
+  const row = Math.max(34, Math.min(62, (top - gap - head - 8) / shared.length)), H = Math.max(top - gap, head + 8 + row * shared.length);
+  const middle = name => head + (shared.indexOf(name) + .5) * row;
+  const links = ports.map(p => {
+    const to = middle(p.shared), m = (card + sheet) / 2;
+    return `<g data-f="${esc(p.shared)}"><path d="M${card},${p.y}C${m},${p.y} ${m},${to} ${sheet},${to}" ${LINK[p.kind]}/>
+      <circle cx="${card}" cy="${p.y}" r="4.5" fill="${p.kind === 'new' ? '#f2a65e' : p.kind === 'same' ? '#56776a' : '#5ad7a8'}"/></g>`;
+  }).join('');
+  const x = [sheet + 226, sheet + 420];
+  const rows = shared.map((name, i) => {
+    const y = middle(name), found = sides.map(s => s.fields.find(f => f.shared === name));
+    const from = sides.map((s, k) => found[k] ? `${s.label} calls it ${found[k].name}` : `not in ${s.label}'s row`).join(', ');
+    return `<g data-f="${esc(name)}" tabindex="0" role="img" aria-label="${esc(`${name}: ${from}`)}">
+      <rect class="hit" x="${sheet + 8}" y="${y - row / 2 + 2}" width="${W - sheet - 16}" height="${row - 4}" rx="8" fill="#fff"/>
+      ${i ? `<line x1="${sheet + 26}" x2="${W - 26}" y1="${y - row / 2}" y2="${y - row / 2}" stroke="#e3ece7"/>` : ''}
+      <text class="k" x="${sheet + 28}" y="${y + 5}">${clip(name, 26)}</text>
+      ${found.map((f, k) => `<text class="m" x="${x[k]}" y="${y + 5}">${f ? clip(f.value, 21) : arrivedLater(sides[k]).includes(name) ? 'in a later file' : '–'}</text>`).join('')}</g>`;
+  }).join('');
+  return `<svg class="join" viewBox="0 0 ${W} ${H}" role="group" aria-label="How each client's names match the shared names">
+    <defs><linearGradient id="link" gradientUnits="userSpaceOnUse" x1="${card}" x2="${sheet}" y1="0" y2="0"><stop offset=".15" stop-color="#f2a65e"/><stop offset=".85" stop-color="#5ad7a8"/></linearGradient></defs>
+    ${cards}${links}<g class="sheet"><rect x="${sheet}" width="${W - sheet}" height="${H}" rx="16" fill="#fff"/>
+    <text class="t" x="${sheet + 28}" y="32">Shared name</text>${sides.map((s, k) => `<text class="k" x="${x[k]}" y="32">${clip(s.label, 20)}</text>`).join('')}${rows}</g></svg>`;
+}
+
+function trace(target) {
+  const picture = $('.join');
+  if (!picture) return;
+  const name = target?.closest?.('[data-f]')?.dataset.f;
+  picture.classList.toggle('tracing', name != null);
+  for (const part of picture.querySelectorAll('[data-f]')) part.classList.toggle('on', part.dataset.f === name);
 }
 
 /* Checked: rejected rows, the same row sent again counted once. */
@@ -286,14 +330,27 @@ function heldBack() {
   return [...found.values()];
 }
 
-function heldCard({ failures: [first, ...rest], source, times, ...row }) {
-  const route = [row.departure_port, row.arrival_port].filter(Boolean).join(' to ');
-  const also = rest.map(f => `Also ${f.reason.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}: ${f.value ?? 'empty'}`).join('. ');
-  return `<article class="no"><span class="t">${esc(source)}</span>
-    <div class="v ${first?.value == null ? 'e' : ''}" title="${esc(first?.value)}">${esc(first?.value ?? 'empty')}</div>
-    <p>${esc(first?.reason ?? 'Failed a check that has since been removed')}</p>
-    <small>${esc(also || route)}</small>
-    <small>${row.voyage_no ? `Voyage ${esc(row.voyage_no)}` : `IMO ${esc(row.imo_number ?? 'missing')}`}${times > 1 ? `, held back ${times} times` : ''}</small></article>`;
+/* Rejected rows laid out under the rules, so the value that broke one stands out in its own row. */
+function heldTable() {
+  const rows = heldBack(), rules = new Map();
+  for (const s of D.sources) if (s.held.length) for (const { column, rule } of s.checks) rules.set(column, (rules.get(column) || new Set()).add(rule));
+  const columns = [...rules.keys()];
+  const cell = c => !c ? '<td></td>' : `<td class="c ${c.reason ? 'bad' : ''}" data-tip="${esc(c.reason ? `${c.reason}: ${c.value ?? 'empty'}` : c.value ?? 'empty')}">${esc(c.value ?? 'empty')}</td>`;
+  const held = r => {
+    const route = [r.departure_port, r.arrival_port].filter(Boolean).join(' to ');
+    const why = Object.values(r.cells).filter(c => c.reason).map(c => esc(c.reason)).join('<br>');
+    return `<tr><th class="who" scope="row"><b>${esc(r.imo_number == null ? 'IMO missing' : vesselName(r))}</b><small>${esc(route || `Voyage ${r.voyage_no ?? 'not given'}`)}</small></th>
+      ${columns.map(c => cell(r.cells[c])).join('')}<td class="why">${why || 'Failed a check that has since been removed'}${r.times > 1 ? `<small>Held back ${r.times} times</small>` : ''}</td></tr>`;
+  };
+  const group = s => {
+    const seen = s.accepted + s.rejected;
+    return `<tbody><tr class="src"><th colspan="${columns.length + 2}" scope="rowgroup"><b>${esc(s.label)}</b>${s.rejected ? `${num(s.rejected)} of ${plural(seen, 'row')} held back` : `${seen === 1 ? 'Its one row' : `All ${num(seen)} rows`} passed`}, ${plural(s.checks.length, 'check')}</th></tr>
+      ${rows.filter(r => r.source === s.label).map(held).join('')}</tbody>`;
+  };
+  const sentence = set => { const text = [...set].join(', ').replace(/ (t|nm)$/, '\u00a0$1'); return text.charAt(0).toUpperCase() + text.slice(1); };
+  return `<table class="held"><colgroup><col class="who">${columns.map(() => '<col>').join('')}<col class="why"></colgroup>
+    <thead><tr><th class="who" scope="col"><b>${columns.length ? 'Row' : 'Source'}</b></th>${columns.map(c => `<th scope="col"><b>${esc(c)}</b><small>${esc(sentence(rules.get(c)))}</small></th>`).join('')}<th class="why" scope="col">${columns.length ? '<b>Why it was held back</b>' : ''}</th></tr></thead>
+    ${D.sources.map(group).join('')}</table>`;
 }
 
 /* Ready: one lane per vessel, one bar per voyage. */
@@ -378,7 +435,7 @@ const swatch = status => `<svg width="26" height="17"><rect width="26" height="1
 const figure = (big, label, unit = '') => `<div class="fig"><b>${big}${unit && ` <small>${unit}</small>`}</b><span>${label}</span></div>`;
 const select = (id, label, options, current) => `<label class="pick">${label}<select id="${id}">${options.map(([value, text]) =>
   `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
-const page = (id, title, intro, side, body) => `${header(id)}<main class="pg"><div class="head"><div><h1>${title}</h1>${intro}</div><div class="r">${side}</div></div>${body}</main>`;
+const page = (id, title, intro, side, body, look = '') => `${header(id)}<main class="pg ${look}"><div class="head"><div><h1>${title}</h1>${intro}</div><div class="r">${side}</div></div>${body}</main>`;
 
 const PAGES = {
   journey() {
@@ -394,27 +451,23 @@ const PAGES = {
       </section>`;
   },
   raw() {
-    const [left, right] = [clients[0], clients[compared]];
-    const added = D.sources.flatMap(s => s.new_columns.map(c => [s.label, c]));
-    const side = figure(sum([left, right].filter(Boolean), translated), 'names translated')
-      + (added.length ? figure(added.length, `new column${added.length === 1 ? '' : 's'} picked up later`) : '')
-      + (clients.length > 2 ? select('compared', `Compare ${esc(left.label)} with`, clients.slice(1).map((s, i) => [String(i + 1), s.label]), String(compared)) : '');
-    const note = added.length ? `<p class="note">${added.map(([s, c]) => `${esc(s)} started sending <b>${esc(c)}</b>`).join(', and ')} in a later file. New columns are added without breaking earlier rows.</p>` : '';
-    return page('raw', 'Same facts, different names', '<p>One row from each client. The configuration file says what each name means, so both land in one table.</p>',
-      side, `<div class="wrap x">${names(left, right)}</div>${note}`);
+    const sides = [clients[0], clients[compared]].filter(Boolean), fields = sum(sides, s => s.fields.length), changed = sum(sides, translated);
+    const later = sum(sides, s => arrivedLater(s).length), one = clients.length === 1;
+    const key = [[changed, 'new', `${plural(changed, 'name')} translated`], [fields - changed, 'same', `${num(fields - changed)} already matched`], [later, 'later', `${plural(later, 'new column')} added later`]]
+      .filter(([n]) => n).map(([, kind, text]) => `<span><svg width="34" height="12"><path d="M2,6L32,6.01" fill="none" stroke-width="3" ${kind === 'new' ? 'stroke="#f2a65e"' : LINK[kind]}/></svg>${text}</span>`).join('');
+    const count = one ? 'One client' : `${small(clients.length)} clients`;
+    return page('raw', `<span>${count.charAt(0).toUpperCase() + count.slice(1)}</span> in, <b>one table</b> out`,
+      `<p>One row from each client. The configuration file says what each name means, with no new code. Point at a name to follow it.</p>`,
+      `<div class="key">${key}</div>${clients.length > 2 ? select('compared', `Compare ${esc(clients[0].label)} with`, clients.slice(1).map((s, i) => [String(i + 1), s.label]), String(compared)) : ''}`,
+      `<div class="x">${names(sides)}</div>`, 'dark');
   },
   checked() {
-    const cards = heldBack(), listed = sum(D.sources, s => s.held.length), rejected = total('rejected');
-    const legend = D.sources.map(s => {
-      const caught = s.checks.filter(c => c.caught).length;
-      return `<div class="dr"><b>${esc(s.label)}</b><span>${caught ? caught + ' caught something' : 'all passed'}</span><div>${s.checks.map(c =>
-        `<i class="${c.caught ? 'f' : ''}" role="img" aria-label="${esc(c.name)}: ${c.caught ? 'caught a bad row' : 'nothing found'}" data-tip="${esc(c.name)}: ${c.caught ? 'caught a bad row' : 'nothing found'}">${c.caught ? '!' : '✓'}</i>`).join('')}</div></div>`;
-    }).join('');
-    return page('checked', 'Held back, with the reason',
-      `<p>These are the exact values that failed. The rows are kept, so anyone can see why a figure is missing from a report.${listed < rejected ? ` Showing the latest ${num(listed)}.` : ''}</p>`,
-      figure(num(rejected), 'checked rows held back', `of ${num(total('accepted') + rejected)}`),
-      `<div class="chk"><div class="held">${cards.map(heldCard).join('') || '<p>Nothing was held back.</p>'}</div>
-        <aside class="wrap dots"><h2>${plural(checks, 'check')}</h2><p>One square per check. Point at it to read it.</p>${legend}</aside></div>`);
+    const listed = sum(D.sources, s => s.held.length), rejected = total('rejected');
+    const tile = (colour, text) => `<span><svg width="26" height="17"><rect width="26" height="17" rx="5" fill="${colour}"/></svg>${text}</span>`;
+    return page('checked', `<span>${plural(rejected, 'row')}</span> held back, ${num(total('accepted'))} let through`,
+      `<p>${rejected ? 'Each column says what its value must be. A row that breaks a rule is kept here with the reason, never deleted.' : 'A row that breaks a rule would be kept here with the reason. Every row passed.'}${listed < rejected ? ` Showing the latest ${num(listed)}.` : ''}</p>`,
+      rejected ? `<div class="key">${tile('#c8402b', 'Broke the rule')}${tile('#d3e5dc', 'Passed')}</div>` : '',
+      `<div class="wrap x">${heldTable()}</div>`, 'checked');
   },
   ready() {
     const shown = visible();
@@ -448,6 +501,8 @@ addEventListener('change', event => {
   draw();
   $('#' + id).focus();
 });
+addEventListener('mouseover', event => trace(event.target));
+addEventListener('focusin', event => trace(event.target));
 addEventListener('mousemove', event => {
   const target = event.target.closest('[data-tip]'), tip = $('#tip');
   tip.style.opacity = target ? 1 : 0;

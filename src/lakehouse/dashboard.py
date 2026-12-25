@@ -31,14 +31,14 @@ _COLUMN_LABELS = {
     "departure_date": "Departure",
     "arrival_date": "Arrival",
     "distance_nm": "Distance",
-    "hfo_t": "Fuel",
-    "mgo_t": "Fuel",
+    "hfo_t": "HFO fuel",
+    "mgo_t": "MGO fuel",
     "voyage_status": "Status",
     "verification_status": "Status",
     "verified_co2_t": "CO2",
     "updated_at": "Updated",
 }
-_UNITS = {"distance_nm": " nm", "hfo_t": " t HFO", "mgo_t": " t MGO", "verified_co2_t": " t CO2"}
+_UNITS = {"distance_nm": " nm", "hfo_t": " t", "mgo_t": " t", "verified_co2_t": " t", "deadweight_t": " t"}
 _VOYAGE_FIELDS = [
     "imo_number", "voyage_no", "client", "departure_date", "arrival_date", "departure_port", "arrival_port",
     "distance_nm", "fuel_t", "reported_co2_t", "verified_co2_t", "co2_difference_pct",
@@ -70,11 +70,49 @@ def _day(value: Any) -> date | None:
         return None
 
 
+def _checked_column(rule: DQRuleConfig) -> tuple[str, str]:
+    column = rule.column or (rule.columns or [""])[0]
+    return column, _COLUMN_LABELS.get(column, column.replace("_", " ").capitalize())
+
+
+def _amount(number: float, unit: str) -> str:
+    return f"{number:,.10g}".replace("-", "−") + unit
+
+
+def _shown(column: str, value: Any) -> str | None:
+    """Write a value that passed its checks the way the page shows it."""
+    if value is None or str(value).strip() == "":
+        return None
+    number, day = _number(value), _day(value)
+    if column in _UNITS and number is not None:
+        return _amount(number, _UNITS[column])
+    if column.endswith(("_date", "_at")) and day is not None:
+        return f"{day.day} {day:%b %Y}"
+    return str(value)
+
+
+def describe_rule(rule: DQRuleConfig) -> str:
+    """Say in a few words what a value must be to pass a check."""
+    column, _ = _checked_column(rule)
+    if rule.type == "range":
+        unit = _UNITS.get(column, "")
+        if rule.min is None or rule.max is None:
+            return f"at least {_amount(rule.min, unit)}" if rule.max is None else f"at most {_amount(rule.max, unit)}"
+        return f"{_amount(rule.min, '')} to {_amount(rule.max, unit)}"
+    if rule.type == "freshness":
+        limits = ["not in the future"] if rule.max_future_hours is not None else []
+        return ", ".join(limits + ([f"under {rule.max_age_days:g} days old"] if rule.max_age_days is not None else []))
+    if rule.type == "regex":
+        return "7 digits" if column == "imo_number" else "the right format"
+    if rule.type == "type_check":
+        return f"a valid {rule.target_type}"
+    return {"not_null": "not empty", "unique": "not repeated", "allowed_values": "a known value"}[rule.type]
+
+
 def explain_failure(rule: DQRuleConfig, row: dict[str, Any]) -> dict[str, str | None]:
     """Give the value that failed a check, and the reason in plain words."""
-    column = rule.column or (rule.columns or [""])[0]
+    column, label = _checked_column(rule)
     value = row.get(column)
-    label = _COLUMN_LABELS.get(column, column.replace("_", " ").capitalize())
     if value is None or str(value).strip() == "":
         return {"value": None, "reason": f"{label} is missing"}
 
@@ -84,7 +122,7 @@ def explain_failure(rule: DQRuleConfig, row: dict[str, Any]) -> dict[str, str | 
         if number is None:
             return {"value": shown, "reason": f"{label} is not a number"}
         unit = _UNITS.get(column, "")
-        shown = f"{number:,.10g}".replace("-", "−") + unit
+        shown = _amount(number, unit)
         if rule.min is not None and number < rule.min:
             reason = f"{label} cannot be below " + ("zero" if rule.min == 0 else f"{rule.min:,.10g}{unit}")
         else:
@@ -105,6 +143,17 @@ def explain_failure(rule: DQRuleConfig, row: dict[str, Any]) -> dict[str, str | 
     else:
         reason = f"{label} is repeated"
     return {"value": shown, "reason": reason}
+
+
+def held_row(row: dict[str, Any], rules: list[DQRuleConfig]) -> dict[str, Any]:
+    """Lay a rejected row out by checked column, with a reason beside each value that failed."""
+    cells: dict[str, dict[str, str | None]] = {}
+    for rule in rules:
+        column, label = _checked_column(rule)
+        cell = cells.setdefault(label, {"value": _shown(column, row.get(column)), "reason": None})
+        if rule.name in row["_dq_failed_rules"] and cell["reason"] is None:
+            cells[label] = explain_failure(rule, row)
+    return {k: row.get(k) for k in ("imo_number", "voyage_no", "departure_port", "arrival_port")} | {"cells": cells}
 
 
 def _source_fields(row: dict[str, Any], column_map: dict[str, str]) -> Iterator[dict[str, str]]:
@@ -156,19 +205,12 @@ def collect_dashboard_data(
     for p in sorted(enabled, key=lambda p: _TABLE_ORDER.index(p.silver_table)):
         own_runs = [r for r in runs if r["pipeline_name"] == p.name]
         details = [json.loads(r.get("details_json") or "{}") for r in own_runs]
-        caught = {name for d in details for name in d.get("failed_rules", {})}
-        rules = {r.name: r for r in p.dq_rules}
 
         quarantine = table("silver", f"{p.name}_quarantine")
         held = []
         if quarantine is not None:
             latest = quarantine.orderBy(F.col("_quarantined_at").desc(), "voyage_no" if "voyage_no" in quarantine.columns else "imo_number")
-            for row in _rows(latest.limit(MAX_HELD_ROWS_PER_SOURCE)):
-                failed = [rules[name] for name in row["_dq_failed_rules"] if name in rules]
-                held.append(
-                    {k: row.get(k) for k in ("imo_number", "voyage_no", "departure_port", "arrival_port")}
-                    | {"failures": [explain_failure(rule, row) for rule in failed]}
-                )
+            held = [held_row(row, p.dq_rules) for row in _rows(latest.limit(MAX_HELD_ROWS_PER_SOURCE))]
 
         # One raw row per client: its earliest accepted voyage, exactly as it was sent.
         fields: list[dict[str, str]] = []
@@ -191,7 +233,7 @@ def collect_dashboard_data(
                 "repeats": sum(r["records_deduplicated"] for r in own_runs),
                 "rejected": sum(r["records_quarantined"] for r in own_runs),
                 "new_columns": list(dict.fromkeys(c for d in details for c in d.get("evolved_columns", []))),
-                "checks": [{"name": r.name.replace("_", " "), "caught": r.name in caught} for r in p.dq_rules],
+                "checks": [{"column": _checked_column(r)[1], "rule": describe_rule(r)} for r in p.dq_rules],
                 "held": held,
                 "fields": fields,
             }
