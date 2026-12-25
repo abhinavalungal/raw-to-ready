@@ -1,4 +1,4 @@
-"""CLI entrypoint for running, inspecting, and demonstrating the Medallion Lakehouse Pipeline."""
+"""CLI entrypoint for running, inspecting, and demonstrating the RawToReady pipeline."""
 
 from __future__ import annotations
 
@@ -214,7 +214,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lakehouse",
-        description="Configuration-Driven Medallion Lakehouse Pipeline (Bronze -> Silver -> Gold)",
+        description="RawToReady: turns raw supply chain data into ready-to-use reports (Bronze -> Silver -> Gold)",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable DEBUG logging")
     parser.add_argument("--config", default="configs/pipelines.json", help="Path to pipelines JSON config")

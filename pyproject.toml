@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "medallion-lakehouse-pipeline"
+name = "raw-to-ready"
 version = "1.0.0"
-description = "Configuration-driven Medallion Architecture (Bronze/Silver/Gold) Lakehouse pipeline built with PySpark, Delta Lake, SQL, and REST APIs — locally runnable, with Databricks notebooks and job definition."
+description = "Turns raw shipment, factory and supplier data into ready-to-use reports, with PySpark and Delta Lake."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = { text = "MIT" }

@@ -1,4 +1,11 @@
-# Configuration-Driven Medallion Lakehouse Pipeline
+# RawToReady
+
+**Raw supply chain data in, ready-to-use reports out.** RawToReady collects shipment, factory and supplier data, sets bad records aside with the reason, and turns the rest into two reports for each plant:
+
+- **Monthly:** deliveries, delays, freight cost and supplier ratings.
+- **Quarterly:** energy use, production and emissions.
+
+It runs on the sample data included in this repository.
 
 [![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10%E2%80%933.13-blue.svg)](https://www.python.org/)
 [![PySpark 3.5](https://img.shields.io/badge/PySpark-3.5-orange.svg)](https://spark.apache.org/)
@@ -6,7 +13,7 @@
 [![Databricks notebooks and job](https://img.shields.io/badge/Databricks-Notebooks%20%26%20Job-FF3621.svg)](databricks/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A metadata-driven **Medallion Architecture (Bronze → Silver → Gold)** Lakehouse pipeline built with **PySpark**, **Delta Lake**, **Spark SQL**, and **Python REST APIs**. It runs **locally** (Windows/Linux/macOS), and the same code ships with **Databricks** notebooks and a multi-task job definition. The Databricks path has been checked against the documentation but not yet run on a live workspace.
+Under the hood it is a configuration-driven **Medallion Architecture (Bronze → Silver → Gold)** pipeline built with **PySpark**, **Delta Lake**, **Spark SQL**, and **Python REST APIs**. It runs **locally** (Windows/Linux/macOS), and the same code ships with **Databricks** notebooks and a multi-task job definition. The Databricks path has been checked against the documentation but not yet run on a live workspace.
 
 Every source—batch CSV, semi-structured JSONL, and paginated REST APIs—is onboarded declaratively via [`configs/pipelines.json`](configs/pipelines.json) with primary keys, watermarks, schema casting/flattening, schema evolution flags, and Data Quality expectations.
 
@@ -255,7 +262,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `ru
 ## Project Structure
 
 ```text
-medallion-lakehouse-pipeline/
+raw-to-ready/
 ├── .github/workflows/ci.yml              # CI pipeline: ruff + config check + pytest (Java 17)
 ├── configs/pipelines.json                # Declarative metadata for all 4 pipelines & 6 Gold SQL models
 ├── data/sample/                          # Batch 1 & Batch 2 CSV/JSONL files + Mock REST API fixture

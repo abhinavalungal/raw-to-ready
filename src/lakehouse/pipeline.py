@@ -1,4 +1,4 @@
-"""End-to-end orchestrator for the Configuration-Driven Medallion Lakehouse Pipeline."""
+"""End-to-end orchestrator for the RawToReady pipeline."""
 
 from __future__ import annotations
 
