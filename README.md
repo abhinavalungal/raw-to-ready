@@ -76,7 +76,7 @@ North Sea Coatings Plant stands out straight away: the most expensive freight, a
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Shipment and plant files: CSV"] --> B["Bronze: kept exactly as received"]
     S["Sensor readings: JSON"] --> B
     C["Supplier ratings: REST API"] --> B
