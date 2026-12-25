@@ -12,7 +12,7 @@ from pathlib import Path
 from lakehouse.config import load_config
 from lakehouse.maintenance import get_table_history, inspect_delta_log, read_time_travel
 from lakehouse.pipeline import PipelineRunReport, run_lakehouse_pipeline
-from lakehouse.sources.mock_api import MockSupplierApiServer
+from lakehouse.sources.mock_api import MockVerifierApiServer
 from lakehouse.spark import build_spark_session
 
 
@@ -70,17 +70,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
     spark = build_spark_session(auto_merge_schema=config.lakehouse.delta_options.auto_merge)
 
     api_overrides: dict[str, str] = {}
-    mock_server: MockSupplierApiServer | None = None
+    mock_server: MockVerifierApiServer | None = None
     try:
         if args.use_mock_api:
-            fixture_path = base_dir / "data" / "sample" / "mock_api" / "supplier_compliance.json"
-            mock_server = MockSupplierApiServer.from_json_file(
+            fixture_path = base_dir / "data" / "sample" / "mock_api" / "verifications.json"
+            mock_server = MockVerifierApiServer.from_json_file(
                 fixture_path,
                 inject_transient_faults=not args.no_faults,
             )
             url = mock_server.start()
-            api_overrides["supplier_compliance_api"] = url
-            logging.getLogger(__name__).info("Started local Mock Supplier REST API at %s", url)
+            api_overrides["verifications"] = url
+            logging.getLogger(__name__).info("Started local mock verifier REST API at %s", url)
 
         report = run_lakehouse_pipeline(
             spark,
@@ -116,13 +116,13 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
     # Copy batch_01 only for Run 1, then add batch_02 for Run 2 to demonstrate true incremental evolution.
     b1_dirs = {
-        "plants_ref": ("batch_01_plants.csv",),
-        "plant_shipments": ("batch_01_shipments.csv",),
-        "plant_telemetry": ("batch_01_telemetry.jsonl",),
+        "vessels": ("batch_01_vessels.csv",),
+        "client_a_voyages": ("batch_01_voyages.csv",),
+        "client_b_voyages": ("batch_01_voyages.jsonl",),
     }
     b2_dirs = {
-        "plant_shipments": ("batch_02_shipments.csv",),
-        "plant_telemetry": ("batch_02_telemetry.jsonl",),
+        "client_a_voyages": ("batch_02_voyages.csv",),
+        "client_b_voyages": ("batch_02_voyages.jsonl",),
     }
 
     for p in config.pipelines:
@@ -135,20 +135,20 @@ def _cmd_demo(args: argparse.Namespace) -> int:
             p.source = p.source.model_copy(update={"path": str(dst)})
 
     spark = build_spark_session(auto_merge_schema=True)
-    fixture_path = base_dir / "data" / "sample" / "mock_api" / "supplier_compliance.json"
-    with MockSupplierApiServer.from_json_file(fixture_path, inject_transient_faults=True) as mock_api:
+    fixture_path = base_dir / "data" / "sample" / "mock_api" / "verifications.json"
+    with MockVerifierApiServer.from_json_file(fixture_path, inject_transient_faults=True) as mock_api:
         try:
             print("\n>>> DEMO PHASE 1: Initial Batch Load (batch_01 + paginated REST API with 429/503 retries)")
             r1 = run_lakehouse_pipeline(
                 spark,
                 config,
                 base_dir=base_dir,
-                api_url_overrides={"supplier_compliance_api": mock_api.url},
+                api_url_overrides={"verifications": mock_api.url},
                 optimize_gold=False,
             )
             _print_report(r1)
 
-            print("\n>>> DEMO PHASE 2: Incremental Batch Arrival (batch_02 — late upserts + NEW columns for mergeSchema)")
+            print("\n>>> DEMO PHASE 2: Incremental Batch Arrival (batch_02 — corrections + NEW columns for mergeSchema)")
             for p_name, files in b2_dirs.items():
                 src_dir = base_dir / "data" / "sample" / p_name
                 dst = staging_root / p_name
@@ -159,28 +159,30 @@ def _cmd_demo(args: argparse.Namespace) -> int:
                 spark,
                 config,
                 base_dir=base_dir,
-                api_url_overrides={"supplier_compliance_api": mock_api.url},
+                api_url_overrides={"verifications": mock_api.url},
             )
             _print_report(r2)
 
-            ship_silver_path = config.lakehouse.table_path("silver", "plant_shipments", base_dir)
-            print("\n>>> DEMO PHASE 3: Delta Lake Time Travel & _delta_log Inspection (silver/plant_shipments)")
-            v0 = read_time_travel(spark, ship_silver_path, version=0)
-            v1 = read_time_travel(spark, ship_silver_path, version=1)
-            print(f"  Version 0: {v0.count()} rows | cols={len(v0.columns)} ({v0.columns})")
-            print(f"  Version 1: {v1.count()} rows | cols={len(v1.columns)} ({v1.columns})")
-            print(f"  New evolved columns in v1: {[c for c in v1.columns if c not in v0.columns]}")
+            voyages_path = config.lakehouse.table_path("silver", "voyages", base_dir)
+            print("\n>>> DEMO PHASE 3: Delta Lake Time Travel & _delta_log Inspection (silver/voyages)")
+            # Each client's merge is its own version: 0 and 1 are the first load, 2 and 3 the second.
+            before = read_time_travel(spark, voyages_path, version=1)
+            after = read_time_travel(spark, voyages_path, version=3)
+            print(f"  After batch 1: {before.count()} rows | cols={len(before.columns)}")
+            print(f"  After batch 2: {after.count()} rows | cols={len(after.columns)}")
+            print(f"  New columns: {[c for c in after.columns if c not in before.columns]}")
 
-            print("\n  Sample Gold KPI (kpi_supply_chain_monthly):")
-            kpi_path = config.lakehouse.table_path("gold", "kpi_supply_chain_monthly", base_dir)
-            spark.read.format("delta").load(kpi_path).orderBy("year_month", "region").show(10, truncate=False)
-
-            print("  Sample Gold KPI (kpi_plant_sustainability_quarterly):")
-            sus_path = config.lakehouse.table_path("gold", "kpi_plant_sustainability_quarterly", base_dir)
-            spark.read.format("delta").load(sus_path).orderBy("fiscal_quarter", "region").show(10, truncate=False)
+            for model, order in (
+                ("report_client_monthly", ("year_month", "client")),
+                ("report_vessel_quarterly", ("quarter", "client", "vessel_name")),
+                ("report_voyages_to_review", ("client", "vessel_name", "voyage_no")),
+            ):
+                print(f"\n  {model}:")
+                path = config.lakehouse.table_path("gold", model, base_dir)
+                spark.read.format("delta").load(path).orderBy(*order).show(20, truncate=False)
 
             print("  Transaction Log Summary (_delta_log):")
-            print(json.dumps(inspect_delta_log(ship_silver_path), indent=2))
+            print(json.dumps(inspect_delta_log(voyages_path), indent=2))
         finally:
             spark.stop()
             if staging_root.exists():
@@ -214,7 +216,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lakehouse",
-        description="RawToReady: turns raw supply chain data into ready-to-use reports (Bronze -> Silver -> Gold)",
+        description="RawToReady: turns raw vessel and voyage data into ready-to-use emissions reports (Bronze -> Silver -> Gold)",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable DEBUG logging")
     parser.add_argument("--config", default="configs/pipelines.json", help="Path to pipelines JSON config")
@@ -224,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_p = sub.add_parser("run", help="Run configured pipelines across Bronze/Silver/Gold")
     run_p.add_argument("--layers", default="bronze,silver,gold", help="Comma-separated layers to run")
     run_p.add_argument("--pipelines", default=None, help="Comma-separated pipeline names (default: all enabled)")
-    run_p.add_argument("--use-mock-api", action="store_true", help="Start built-in paginated Supplier Mock REST API")
+    run_p.add_argument("--use-mock-api", action="store_true", help="Start built-in paginated mock verifier REST API")
     run_p.add_argument("--no-faults", action="store_true", help="Disable simulated 429/503 retries in mock API")
     run_p.add_argument("--no-optimize", action="store_true", help="Skip Gold OPTIMIZE/ZORDER compaction")
     run_p.add_argument("--full-refresh", action="store_true", help="Ignore Silver watermarks and reprocess all Bronze rows")

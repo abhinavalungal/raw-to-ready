@@ -9,7 +9,7 @@ import pytest
 import requests
 
 from lakehouse.config import AuthConfig, PaginationConfig, RestApiSourceConfig, RetryConfig
-from lakehouse.sources.mock_api import MockSupplierApiServer
+from lakehouse.sources.mock_api import MockVerifierApiServer
 from lakehouse.sources.rest_api import RestApiError, RestApiExtractor
 
 
@@ -109,9 +109,9 @@ def test_non_retryable_400_fails_immediately() -> None:
     assert len(session.calls) == 1
 
 
-def test_live_mock_supplier_api_pagination_and_fault_recovery(repo_root: Path) -> None:
-    fixture = repo_root / "data" / "sample" / "mock_api" / "supplier_compliance.json"
-    with MockSupplierApiServer.from_json_file(fixture, inject_transient_faults=True) as server:
+def test_live_mock_verifier_api_pagination_and_fault_recovery(repo_root: Path) -> None:
+    fixture = repo_root / "data" / "sample" / "mock_api" / "verifications.json"
+    with MockVerifierApiServer.from_json_file(fixture, inject_transient_faults=True) as server:
         cfg = RestApiSourceConfig(
             url=server.url,
             pagination=PaginationConfig(strategy="page", page_size=5),

@@ -1,4 +1,4 @@
-"""Silver layer: incremental loading, flattening, schema evolution, window dedup, DQ quarantine, and Delta MERGE."""
+"""Silver layer: incremental loading, column mapping, schema evolution, window dedup, DQ quarantine, and Delta MERGE."""
 
 from __future__ import annotations
 
@@ -37,15 +37,15 @@ class SilverResult:
     duration_seconds: float = 0.0
 
 
-def _flatten_nested_fields(df: DataFrame, flatten_map: dict[str, str]) -> DataFrame:
-    if not flatten_map:
-        return df
+def _apply_column_map(df: DataFrame, column_map: dict[str, str]) -> DataFrame:
+    """Copy each source column (or nested field) to its shared name, then drop the originals."""
     parent_roots: set[str] = set()
-    for target_col, source_path in flatten_map.items():
+    for target_col, source_path in column_map.items():
         root = source_path.split(".")[0]
         if root in df.columns:
             df = df.withColumn(target_col, F.col(source_path))
-            if root != target_col:
+            # Spark column names ignore case, so mapping `IMO` to `imo` renames in place.
+            if root.lower() != target_col.lower():
                 parent_roots.add(root)
     for root in sorted(parent_roots):
         if root in df.columns:
@@ -162,7 +162,8 @@ def run_silver_pipeline(
     start = time.perf_counter()
     bronze_path = settings.table_path("bronze", pipeline.bronze_table, base_dir)
     silver_path = settings.table_path("silver", pipeline.silver_table, base_dir)
-    quarantine_path = settings.table_path("silver", f"{pipeline.silver_table}_quarantine", base_dir)
+    # Named after the source, not the table: sources sharing a table keep their own raw column types.
+    quarantine_path = settings.table_path("silver", f"{pipeline.name}_quarantine", base_dir)
     effective_batch_id = batch_id or f"silver_{pipeline.name}_{uuid.uuid4().hex[:8]}"
 
     if not DeltaTable.isDeltaTable(spark, bronze_path):
@@ -205,20 +206,20 @@ def run_silver_pipeline(
             duration_seconds=round(duration, 3),
         )
 
+    mapped_df = _apply_column_map(bronze_df, pipeline.column_map)
+
     # Track the batch max ingestion timestamp for incremental cursor advancement.
-    wm_agg = bronze_df.agg(
+    wm_agg = mapped_df.agg(
         F.max("_ingested_at").alias("max_ingested_at"),
         F.max(pipeline.watermark_column).alias("max_wm")
-        if pipeline.watermark_column in bronze_df.columns
+        if pipeline.watermark_column in mapped_df.columns
         else F.lit(None).alias("max_wm"),
     ).first()
     max_ingested_at = wm_agg["max_ingested_at"]
     max_wm_val = str(wm_agg["max_wm"]) if wm_agg["max_wm"] is not None else None
 
-    flattened_df = _flatten_nested_fields(bronze_df, pipeline.flatten_fields)
-
     dedup_count = 0
-    working_df = flattened_df
+    working_df = mapped_df
     if pipeline.deduplicate_before_dq:
         working_df, dedup_count = _deduplicate_by_primary_key(
             working_df,

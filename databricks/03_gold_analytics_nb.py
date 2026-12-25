@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 03 — Gold Layer Analytical Models (Star Schema + KPIs)
-# MAGIC Executes reusable SQL models from `sql/gold/` to materialize `dim_date`, `dim_plant`,
-# MAGIC `dim_supplier`, `fact_shipments`, `fact_plant_emissions`, and executive KPI tables
+# MAGIC Executes reusable SQL models from `sql/gold/` to materialize `dim_date`, `dim_vessel`,
+# MAGIC `fact_voyages`, and the client, vessel and review report tables
 # MAGIC with Delta `OPTIMIZE` / `ZORDER BY` hooks.
 
 # COMMAND ----------

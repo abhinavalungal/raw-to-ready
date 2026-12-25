@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "raw-to-ready"
 version = "1.0.0"
-description = "Turns raw shipment, factory and supplier data into ready-to-use reports, with PySpark and Delta Lake."
+description = "Turns raw vessel and voyage data from different clients into ready-to-use emissions reports, with PySpark and Delta Lake."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = { text = "MIT" }

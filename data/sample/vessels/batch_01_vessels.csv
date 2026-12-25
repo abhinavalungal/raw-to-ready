@@ -1,0 +1,7 @@
+imo_number,vessel_name,client,vessel_type,deadweight_t,updated_at
+9900117,MV Alder,Client A,Bulk carrier,82000.0,2026-01-01T00:00:00Z
+9900129,MV Birch,Client A,Bulk carrier,58000.0,2026-01-01T00:00:00Z
+9900131,MV Cedar,Client A,General cargo,12500.0,2026-01-01T00:00:00Z
+9900143,MT Maple,Client B,Oil tanker,110000.0,2026-01-01T00:00:00Z
+9900155,MT Rowan,Client B,Product tanker,50000.0,2026-01-01T00:00:00Z
+9900167,MV Willow,Client B,Container ship,52000.0,2026-01-01T00:00:00Z

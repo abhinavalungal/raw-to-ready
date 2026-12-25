@@ -16,7 +16,7 @@ from lakehouse.maintenance import (
     vacuum_table,
 )
 from lakehouse.pipeline import run_lakehouse_pipeline
-from lakehouse.sources.mock_api import MockSupplierApiServer
+from lakehouse.sources.mock_api import MockVerifierApiServer
 
 
 @pytest.mark.spark
@@ -30,9 +30,9 @@ def test_e2e_two_batch_incremental_time_travel_and_audit(
 
     staging = tmp_path / "staging"
     for name, fname in (
-        ("plants_ref", "batch_01_plants.csv"),
-        ("plant_shipments", "batch_01_shipments.csv"),
-        ("plant_telemetry", "batch_01_telemetry.jsonl"),
+        ("vessels", "batch_01_vessels.csv"),
+        ("client_a_voyages", "batch_01_voyages.csv"),
+        ("client_b_voyages", "batch_01_voyages.jsonl"),
     ):
         dst = staging / name
         dst.mkdir(parents=True)
@@ -40,72 +40,78 @@ def test_e2e_two_batch_incremental_time_travel_and_audit(
         p = cfg.get_pipeline(name)
         p.source = p.source.model_copy(update={"path": str(dst)})
 
-    fixture = repo_root / "data" / "sample" / "mock_api" / "supplier_compliance.json"
-    with MockSupplierApiServer.from_json_file(fixture, inject_transient_faults=True) as server:
+    fixture = repo_root / "data" / "sample" / "mock_api" / "verifications.json"
+    with MockVerifierApiServer.from_json_file(fixture, inject_transient_faults=True) as server:
         # Phase 1: Initial load (batch 01 + paginated REST API with 429/503 retries)
         r1 = run_lakehouse_pipeline(
             spark,
             cfg,
             base_dir=repo_root,
-            api_url_overrides={"supplier_compliance_api": server.url},
+            api_url_overrides={"verifications": server.url},
             optimize_gold=False,
         )
-        api_bronze = next(b for b in r1.bronze_results if b.pipeline_name == "supplier_compliance_api")
+        api_bronze = next(b for b in r1.bronze_results if b.pipeline_name == "verifications")
         assert api_bronze.api_pages_fetched == 4
         assert api_bronze.api_retries == 2
         assert api_bronze.records_written == 16
 
-        ship_s1 = next(s for s in r1.silver_results if s.pipeline_name == "plant_shipments")
-        assert ship_s1.records_valid == 16
-        assert ship_s1.records_deduplicated == 2
-        assert ship_s1.records_quarantined == 4
+        s1 = {s.pipeline_name: s for s in r1.silver_results}
+        a1, b1 = s1["client_a_voyages"], s1["client_b_voyages"]
+        assert (a1.records_valid, a1.records_deduplicated, a1.records_quarantined) == (7, 2, 4)
+        assert (b1.records_valid, b1.records_deduplicated, b1.records_quarantined) == (7, 1, 2)
+        assert b1.watermark_value == "2026-02-27T08:00:00Z"  # read from Client B's own LastModified column
 
-        # Phase 2: Incremental load (batch 02 — late upserts + new evolved columns)
-        shutil.copy2(
-            repo_root / "data" / "sample" / "plant_shipments" / "batch_02_shipments.csv",
-            staging / "plant_shipments" / "batch_02_shipments.csv",
-        )
-        shutil.copy2(
-            repo_root / "data" / "sample" / "plant_telemetry" / "batch_02_telemetry.jsonl",
-            staging / "plant_telemetry" / "batch_02_telemetry.jsonl",
-        )
+        review_path = cfg.lakehouse.table_path("gold", "report_voyages_to_review", repo_root)
+        slipped_decimal = "imo_number = '9900129' AND voyage_no = '002'"
+        assert spark.read.format("delta").load(review_path).filter(slipped_decimal).count() == 1
+
+        # Phase 2: Incremental load (batch 02 — corrections + new evolved columns)
+        for name, fname in (
+            ("client_a_voyages", "batch_02_voyages.csv"),
+            ("client_b_voyages", "batch_02_voyages.jsonl"),
+        ):
+            shutil.copy2(repo_root / "data" / "sample" / name / fname, staging / name / fname)
         r2 = run_lakehouse_pipeline(
             spark,
             cfg,
             base_dir=repo_root,
-            api_url_overrides={"supplier_compliance_api": server.url},
+            api_url_overrides={"verifications": server.url},
         )
 
-    ship_s2 = next(s for s in r2.silver_results if s.pipeline_name == "plant_shipments")
-    assert set(ship_s2.evolved_columns) == {"carrier_scac", "temp_controlled"}
-    assert ship_s2.records_quarantined == 1  # SHP-9004 year 2099 freshness failure
+    s2 = {s.pipeline_name: s for s in r2.silver_results}
+    assert s2["client_a_voyages"].evolved_columns == ["shore_power_mwh"]
+    assert s2["client_a_voyages"].records_quarantined == 1  # voyage 904 is dated 2099
+    assert s2["client_b_voyages"].evolved_columns == ["wind_assist_hours"]
+    assert s2["client_b_voyages"].records_quarantined == 1  # no voyage number
 
-    tel_s2 = next(s for s in r2.silver_results if s.pipeline_name == "plant_telemetry")
-    assert tel_s2.evolved_columns == ["water_intensity_m3_per_mt"]
-    assert tel_s2.records_quarantined == 1  # TEL-9004 zero production_output_mt
+    # Each client's merge is one version of silver/voyages: 0 and 1 from batch 1, 2 and 3 from batch 2.
+    voyages_path = cfg.lakehouse.table_path("silver", "voyages", repo_root)
+    before = read_time_travel(spark, voyages_path, version=1)
+    after = read_time_travel(spark, voyages_path, version=3)
+    assert before.count() == 14
+    assert after.count() == 20  # 6 new voyages; the other rows were corrections or an outdated version
+    assert {"shore_power_mwh", "wind_assist_hours"} == set(after.columns) - set(before.columns)
 
-    # Verify Time Travel on silver/plant_shipments (version 0 vs version 1)
-    ship_path = cfg.lakehouse.table_path("silver", "plant_shipments", repo_root)
-    v0 = read_time_travel(spark, ship_path, version=0)
-    v1 = read_time_travel(spark, ship_path, version=1)
-    assert v0.count() == 16
-    assert "carrier_scac" not in v0.columns
-    assert v1.count() == 22  # 16 + 6 new (2 were late updates to SHP-1003 & SHP-1008)
-    assert "carrier_scac" in v1.columns
-    assert v0.filter("shipment_id = 'SHP-1003'").first()["delivery_status"] == "IN_TRANSIT"
-    assert v1.filter("shipment_id = 'SHP-1003'").first()["delivery_status"] == "DELIVERED"
+    # The corrected decimal point replaces the old figure and clears the voyage from the review list.
+    assert before.filter(slipped_decimal).first()["hfo_t"] == 524.0
+    assert after.filter(slipped_decimal).first()["hfo_t"] == 52.4
+    assert spark.read.format("delta").load(review_path).filter(slipped_decimal).count() == 0
+
+    # An older version that arrived late did not replace the completed voyage.
+    late = after.filter("imo_number = '9900131' AND voyage_no = '003'").first()
+    assert (late["voyage_status"], late["hfo_t"]) == ("COMPLETED", 35.9)
 
     # Verify Delta transaction log, history, and vacuum
-    history = get_table_history(spark, ship_path)
+    history = get_table_history(spark, voyages_path)
     assert len(history) >= 2
     assert history[0]["operation"] == "MERGE"
-    log_info = inspect_delta_log(ship_path)
+    log_info = inspect_delta_log(voyages_path)
     assert log_info["num_commits"] >= 2
     assert log_info["commits"][0]["commit"] == "00000000000000000000.json"
-    vacuum_table(spark, ship_path, retention_hours=0.0)
+    vacuum_table(spark, voyages_path, retention_hours=0.0)
 
     # Verify ops audit and DQ summary Delta tables were populated
     audit_df = spark.read.format("delta").load(cfg.lakehouse.table_path("ops", "pipeline_run_audit", repo_root))
     dq_df = spark.read.format("delta").load(cfg.lakehouse.table_path("ops", "dq_metrics_summary", repo_root))
     assert audit_df.count() >= 14
-    assert dq_df.filter("pipeline_name = 'plant_shipments'").count() == 2
+    assert dq_df.filter("pipeline_name = 'client_a_voyages'").count() == 2

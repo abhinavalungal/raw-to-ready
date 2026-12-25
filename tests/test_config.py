@@ -13,17 +13,20 @@ from lakehouse.config import DQRuleConfig, expand_env_vars, load_config
 
 def test_load_default_pipelines_config(repo_root: Path) -> None:
     cfg = load_config(repo_root / "configs" / "pipelines.json")
-    assert cfg.lakehouse.name == "industrial_supply_chain_emissions_lakehouse"
+    assert cfg.lakehouse.name == "maritime_emissions"
     assert len(cfg.pipelines) == 4
     names = {p.name for p in cfg.pipelines}
     assert names == {
-        "plants_ref",
-        "supplier_compliance_api",
-        "plant_shipments",
-        "plant_telemetry",
+        "vessels",
+        "client_a_voyages",
+        "client_b_voyages",
+        "verifications",
     }
-    assert len(cfg.gold_models) == 6
-    api_cfg = cfg.get_pipeline("supplier_compliance_api")
+    assert len(cfg.gold_models) == 5
+    # Both clients feed one table and are held to the same checks.
+    a, b = cfg.get_pipeline("client_a_voyages"), cfg.get_pipeline("client_b_voyages")
+    assert (a.silver_table, a.primary_keys, a.dq_rules) == (b.silver_table, b.primary_keys, b.dq_rules)
+    api_cfg = cfg.get_pipeline("verifications")
     assert api_cfg.source_type == "rest_api"
 
 

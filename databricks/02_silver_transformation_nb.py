@@ -1,7 +1,7 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 02 — Silver Layer Transformation (Incremental MERGE + DQ Quarantine)
-# MAGIC Performs watermark-driven incremental reads from Bronze, JSON struct flattening,
+# MAGIC Performs watermark-driven incremental reads from Bronze, column mapping per source,
 # MAGIC Spark window deduplication, automated Data Quality checks with quarantine routing,
 # MAGIC schema evolution (`autoMerge`), and Delta Lake `MERGE INTO` upserts.
 

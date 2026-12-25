@@ -10,8 +10,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 
-class MockSupplierApiServer:
-    """Context-managed local REST API serving paginated supplier compliance records."""
+class MockVerifierApiServer:
+    """Context-managed local REST API serving paginated voyage verification records."""
 
     def __init__(
         self,
@@ -36,16 +36,16 @@ class MockSupplierApiServer:
         path: str | Path,
         *,
         inject_transient_faults: bool = True,
-    ) -> MockSupplierApiServer:
+    ) -> MockVerifierApiServer:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls(data, inject_transient_faults=inject_transient_faults)
 
     @property
     def url(self) -> str:
         if self._server is None:
-            raise RuntimeError("MockSupplierApiServer is not started.")
+            raise RuntimeError("MockVerifierApiServer is not started.")
         host, port = self._server.server_address
-        return f"http://{host}:{port}/api/v1/suppliers"
+        return f"http://{host}:{port}/api/v1/verifications"
 
     def start(self) -> str:
         parent = self
@@ -53,7 +53,7 @@ class MockSupplierApiServer:
         class _Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:  # noqa: N802
                 parsed = urlparse(self.path)
-                if parsed.path != "/api/v1/suppliers":
+                if parsed.path != "/api/v1/verifications":
                     self._send_json(404, {"error": "Not found"})
                     return
 
@@ -141,7 +141,7 @@ class MockSupplierApiServer:
             self._thread.join(timeout=2.0)
             self._thread = None
 
-    def __enter__(self) -> MockSupplierApiServer:
+    def __enter__(self) -> MockVerifierApiServer:
         self.start()
         return self
 

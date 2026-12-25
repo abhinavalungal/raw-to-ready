@@ -28,9 +28,8 @@ from lakehouse.maintenance import get_table_history, optimize_table, vacuum_tabl
 
 config = load_config(config_path)
 
-for pipeline in config.pipelines:
-    if not pipeline.enabled:
-        continue
+# Several sources can share one Silver table; maintain each table once.
+for pipeline in {p.silver_table: p for p in config.pipelines if p.enabled}.values():
     silver_path = config.lakehouse.table_path("silver", pipeline.silver_table, repo_root)
     optimize_table(spark, silver_path, zorder_columns=pipeline.zorder_columns)
     vacuum_table(spark, silver_path, retention_hours=retention_hours)

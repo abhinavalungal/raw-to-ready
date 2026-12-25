@@ -13,7 +13,7 @@ from pathlib import Path
 dbutils.widgets.text("config_path", "configs/pipelines.json", "Config JSON Path")
 dbutils.widgets.text("repo_root", "..", "Repository Root Path")
 dbutils.widgets.text("pipelines", "", "Optional comma-separated pipelines")
-dbutils.widgets.dropdown("use_mock_api", "false", ["false", "true"], "Serve sample supplier data from a mock API")
+dbutils.widgets.dropdown("use_mock_api", "false", ["false", "true"], "Serve sample verifier data from a mock API")
 
 repo_root = Path(dbutils.widgets.get("repo_root")).resolve()
 config_path = repo_root / dbutils.widgets.get("config_path")
@@ -29,20 +29,20 @@ if src_dir not in sys.path:
 
 from lakehouse.config import load_config
 from lakehouse.pipeline import run_lakehouse_pipeline
-from lakehouse.sources.mock_api import MockSupplierApiServer
+from lakehouse.sources.mock_api import MockVerifierApiServer
 
 config = load_config(config_path)
-fixture = repo_root / "data" / "sample" / "mock_api" / "supplier_compliance.json"
+fixture = repo_root / "data" / "sample" / "mock_api" / "verifications.json"
 
-# Without the mock, set SUPPLIER_API_URL (and SUPPLIER_API_TOKEN if needed) on the cluster.
-with MockSupplierApiServer.from_json_file(fixture) if use_mock_api else nullcontext() as mock_api:
+# Without the mock, set VERIFIER_API_URL (and VERIFIER_API_TOKEN if needed) on the cluster.
+with MockVerifierApiServer.from_json_file(fixture) if use_mock_api else nullcontext() as mock_api:
     report = run_lakehouse_pipeline(
         spark,
         config,
         base_dir=repo_root,
         pipeline_names=pipeline_filter,
         layers=("bronze",),
-        api_url_overrides={"supplier_compliance_api": mock_api.url} if mock_api else None,
+        api_url_overrides={"verifications": mock_api.url} if mock_api else None,
     )
 
 for r in report.bronze_results:

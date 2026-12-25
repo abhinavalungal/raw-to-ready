@@ -216,7 +216,8 @@ class PipelineConfig(BaseModel):
     partition_columns: list[str] = Field(default_factory=list)
     zorder_columns: list[str] = Field(default_factory=list)
     schema_evolution: bool = True
-    flatten_fields: dict[str, str] = Field(default_factory=dict)
+    # Shared column name -> the source's own name; use dots to reach nested fields.
+    column_map: dict[str, str] = Field(default_factory=dict)
     schema_casts: dict[str, str] = Field(default_factory=dict)
     deduplicate_before_dq: bool = True
     dq_rules: list[DQRuleConfig] = Field(default_factory=list)

@@ -10,7 +10,7 @@ from pyspark.sql import SparkSession
 
 from lakehouse.config import DQRuleConfig, FileSourceConfig, LakehouseSettings, PipelineConfig
 from lakehouse.layers.bronze import run_bronze_pipeline
-from lakehouse.layers.silver import run_silver_pipeline
+from lakehouse.layers.silver import _apply_column_map, run_silver_pipeline
 from lakehouse.state import StateStore
 
 
@@ -42,7 +42,7 @@ def test_silver_dedup_merge_schema_evolution_and_quarantine(
         silver_table="readings",
         primary_keys=["id"],
         watermark_column="updated_at",
-        flatten_fields={"meta_src": "meta.src"},
+        column_map={"meta_src": "meta.src"},
         schema_casts={"val": "double", "updated_at": "timestamp"},
         schema_evolution=True,
         dq_rules=[
@@ -108,3 +108,14 @@ def test_silver_dedup_merge_schema_evolution_and_quarantine(
     q_df = spark.read.format("delta").load(s1.quarantine_path)
     assert q_df.filter("id = 'R3'").count() >= 1
     assert q_df.filter("id IS NULL").count() >= 1
+
+
+@pytest.mark.spark
+def test_column_map_renames_nested_and_case_only(spark: SparkSession) -> None:
+    df = spark.sql("SELECT 1 AS ImoNo, named_struct('HFO', 2.5, 'MGO', 0.5) AS Fuel, 'x' AS STATUS, 'keep' AS other")
+    out = _apply_column_map(
+        df, {"imo_number": "ImoNo", "hfo_t": "Fuel.HFO", "mgo_t": "Fuel.MGO", "status": "STATUS", "absent": "NotSent"}
+    )
+    assert set(out.columns) == {"imo_number", "hfo_t", "mgo_t", "status", "other"}
+    row = out.first()
+    assert (row["imo_number"], float(row["hfo_t"]), float(row["mgo_t"]), row["status"]) == (1, 2.5, 0.5, "x")
