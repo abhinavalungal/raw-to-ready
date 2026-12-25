@@ -155,8 +155,8 @@ lakehouse history silver plant_shipments --limit 10
 
 > Not yet run on a live workspace. The settings below follow the Databricks documentation.
 
-1. In [`databricks/job_workflow.json`](databricks/job_workflow.json), replace the placeholders:
-   - `git_source.git_url`: your repository URL (the job checks out the `main` branch).
+1. In [`databricks/job_workflow.json`](databricks/job_workflow.json), check these values:
+   - `git_source.git_url`: points at this repository; change it if you work from a fork (the job checks out the `main` branch).
    - `LAKEHOUSE_STORAGE_ROOT`: a cloud path the cluster can write to, e.g. `abfss://lakehouse@<account>.dfs.core.windows.net/medallion`. Git-sourced jobs cannot write inside the repository folder.
    - `node_type_id`: `Standard_DS3_v2` is an Azure type; change it on AWS or GCP.
 2. Create the job: `databricks jobs create --json @databricks/job_workflow.json`.
