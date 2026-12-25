@@ -1,0 +1,365 @@
+{
+  "lakehouse": {
+    "name": "industrial_supply_chain_emissions_lakehouse",
+    "version": "1.0.0",
+    "storage_root": "${LAKEHOUSE_STORAGE_ROOT:-data/lakehouse}",
+    "bronze_subdir": "bronze",
+    "silver_subdir": "silver",
+    "gold_subdir": "gold",
+    "ops_subdir": "ops",
+    "catalog": null,
+    "schemas": {
+      "bronze": "bronze",
+      "silver": "silver",
+      "gold": "gold",
+      "ops": "ops"
+    },
+    "delta_options": {
+      "merge_schema": true,
+      "auto_merge": true,
+      "optimize_on_gold": true,
+      "vacuum_retention_hours": 168
+    }
+  },
+  "pipelines": [
+    {
+      "name": "plants_ref",
+      "description": "Reference master data for manufacturing plants and integrated production sites.",
+      "enabled": true,
+      "source_type": "batch_csv",
+      "source": {
+        "path": "data/sample/plants_ref",
+        "pattern": "*.csv",
+        "options": {
+          "header": "true",
+          "inferSchema": "false"
+        }
+      },
+      "bronze_table": "plants_ref",
+      "silver_table": "plants_ref",
+      "primary_keys": ["plant_id"],
+      "watermark_column": "updated_at",
+      "partition_columns": [],
+      "zorder_columns": ["plant_id"],
+      "schema_evolution": true,
+      "schema_casts": {
+        "capacity_ktpa": "double",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": [
+        {
+          "name": "plant_id_not_null",
+          "type": "not_null",
+          "column": "plant_id"
+        },
+        {
+          "name": "plant_id_format",
+          "type": "regex",
+          "column": "plant_id",
+          "pattern": "^PLT-(NA|EU|AP)-[0-9]{2}$"
+        },
+        {
+          "name": "region_allowed",
+          "type": "allowed_values",
+          "column": "region",
+          "values": ["North America", "EMEA", "APAC"]
+        },
+        {
+          "name": "capacity_positive",
+          "type": "range",
+          "column": "capacity_ktpa",
+          "min": 1.0,
+          "max": 5000.0
+        },
+        {
+          "name": "updated_at_not_future",
+          "type": "freshness",
+          "column": "updated_at",
+          "max_future_hours": 24
+        }
+      ]
+    },
+    {
+      "name": "supplier_compliance_api",
+      "description": "Paginated REST API feed containing supplier ESG ratings, ISO 14001 status, and safety compliance scores.",
+      "enabled": true,
+      "source_type": "rest_api",
+      "source": {
+        "url": "${SUPPLIER_API_URL:-http://127.0.0.1:0/api/v1/suppliers}",
+        "method": "GET",
+        "records_key": "data",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "auth": {
+          "type": "bearer_optional",
+          "token_env": "SUPPLIER_API_TOKEN"
+        },
+        "pagination": {
+          "strategy": "page",
+          "page_param": "page",
+          "page_size_param": "page_size",
+          "page_size": 5,
+          "start_page": 1,
+          "has_more_key": "has_more",
+          "next_cursor_key": "next_cursor",
+          "max_pages": 25
+        },
+        "retry": {
+          "max_retries": 4,
+          "backoff_factor": 0.25,
+          "timeout_seconds": 10,
+          "retry_statuses": [429, 500, 502, 503, 504]
+        }
+      },
+      "bronze_table": "supplier_compliance_api",
+      "silver_table": "supplier_compliance_api",
+      "primary_keys": ["supplier_id"],
+      "watermark_column": "updated_at",
+      "partition_columns": [],
+      "zorder_columns": ["supplier_id", "region"],
+      "schema_evolution": true,
+      "schema_casts": {
+        "safety_score": "double",
+        "lead_time_days": "int",
+        "iso14001_certified": "boolean",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": [
+        {
+          "name": "supplier_id_not_null",
+          "type": "not_null",
+          "column": "supplier_id"
+        },
+        {
+          "name": "supplier_id_format",
+          "type": "regex",
+          "column": "supplier_id",
+          "pattern": "^SUP-[0-9]{4}$"
+        },
+        {
+          "name": "esg_rating_allowed",
+          "type": "allowed_values",
+          "column": "esg_rating",
+          "values": ["A", "B", "C", "D"]
+        },
+        {
+          "name": "safety_score_range",
+          "type": "range",
+          "column": "safety_score",
+          "min": 0.0,
+          "max": 100.0
+        },
+        {
+          "name": "lead_time_range",
+          "type": "range",
+          "column": "lead_time_days",
+          "min": 1,
+          "max": 180
+        },
+        {
+          "name": "updated_at_not_future",
+          "type": "freshness",
+          "column": "updated_at",
+          "max_future_hours": 24
+        }
+      ]
+    },
+    {
+      "name": "plant_shipments",
+      "description": "Batch CSV feed of outbound/inbound raw material and finished-product shipments across plants.",
+      "enabled": true,
+      "source_type": "batch_csv",
+      "source": {
+        "path": "data/sample/plant_shipments",
+        "pattern": "*.csv",
+        "options": {
+          "header": "true",
+          "inferSchema": "false"
+        }
+      },
+      "bronze_table": "plant_shipments",
+      "silver_table": "plant_shipments",
+      "primary_keys": ["shipment_id"],
+      "watermark_column": "updated_at",
+      "partition_columns": [],
+      "zorder_columns": ["plant_id", "ship_date"],
+      "schema_evolution": true,
+      "schema_casts": {
+        "ship_date": "date",
+        "quantity_mt": "double",
+        "freight_cost_usd": "double",
+        "distance_km": "double",
+        "on_time_flag": "boolean",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": [
+        {
+          "name": "shipment_id_not_null",
+          "type": "not_null",
+          "column": "shipment_id"
+        },
+        {
+          "name": "plant_id_not_null",
+          "type": "not_null",
+          "column": "plant_id"
+        },
+        {
+          "name": "ship_date_valid_type",
+          "type": "type_check",
+          "column": "ship_date",
+          "target_type": "date"
+        },
+        {
+          "name": "material_code_format",
+          "type": "regex",
+          "column": "material_code",
+          "pattern": "^MAT-[A-Z]+-[A-Z0-9]+$"
+        },
+        {
+          "name": "quantity_positive",
+          "type": "range",
+          "column": "quantity_mt",
+          "min": 0.1,
+          "max": 50000.0
+        },
+        {
+          "name": "freight_cost_non_negative",
+          "type": "range",
+          "column": "freight_cost_usd",
+          "min": 0.0,
+          "max": 1000000.0
+        },
+        {
+          "name": "delivery_status_allowed",
+          "type": "allowed_values",
+          "column": "delivery_status",
+          "values": ["DELIVERED", "IN_TRANSIT", "DELAYED", "CANCELLED"]
+        },
+        {
+          "name": "updated_at_not_future",
+          "type": "freshness",
+          "column": "updated_at",
+          "max_future_hours": 24
+        }
+      ]
+    },
+    {
+      "name": "plant_telemetry",
+      "description": "Semi-structured JSONL feed of plant utility energy consumption, production output, and Scope 1/2 CO2e emissions.",
+      "enabled": true,
+      "source_type": "batch_json",
+      "source": {
+        "path": "data/sample/plant_telemetry",
+        "pattern": "*.jsonl",
+        "options": {
+          "multiLine": "false"
+        }
+      },
+      "bronze_table": "plant_telemetry",
+      "silver_table": "plant_telemetry",
+      "primary_keys": ["reading_id"],
+      "watermark_column": "updated_at",
+      "partition_columns": [],
+      "zorder_columns": ["plant_id", "reading_date"],
+      "schema_evolution": true,
+      "flatten_fields": {
+        "sensor_source": "sensor_meta.source_system",
+        "calibration_status": "sensor_meta.calibration_status"
+      },
+      "schema_casts": {
+        "reading_date": "date",
+        "energy_mwh": "double",
+        "steam_mmbtu": "double",
+        "scope1_co2e_mt": "double",
+        "scope2_co2e_mt": "double",
+        "production_output_mt": "double",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": [
+        {
+          "name": "reading_id_not_null",
+          "type": "not_null",
+          "column": "reading_id"
+        },
+        {
+          "name": "unit_id_not_null",
+          "type": "not_null",
+          "column": "unit_id"
+        },
+        {
+          "name": "reading_date_valid_type",
+          "type": "type_check",
+          "column": "reading_date",
+          "target_type": "date"
+        },
+        {
+          "name": "energy_range",
+          "type": "range",
+          "column": "energy_mwh",
+          "min": 0.0,
+          "max": 25000.0
+        },
+        {
+          "name": "scope1_non_negative",
+          "type": "range",
+          "column": "scope1_co2e_mt",
+          "min": 0.0,
+          "max": 100000.0
+        },
+        {
+          "name": "scope2_non_negative",
+          "type": "range",
+          "column": "scope2_co2e_mt",
+          "min": 0.0,
+          "max": 100000.0
+        },
+        {
+          "name": "production_output_positive",
+          "type": "range",
+          "column": "production_output_mt",
+          "min": 1.0,
+          "max": 50000.0
+        },
+        {
+          "name": "updated_at_not_future",
+          "type": "freshness",
+          "column": "updated_at",
+          "max_future_hours": 24
+        }
+      ]
+    }
+  ],
+  "gold_models": [
+    {
+      "name": "dim_plant",
+      "sql_file": "sql/gold/dim_plant.sql",
+      "zorder_columns": ["plant_id"]
+    },
+    {
+      "name": "dim_supplier",
+      "sql_file": "sql/gold/dim_supplier.sql",
+      "zorder_columns": ["supplier_id"]
+    },
+    {
+      "name": "fact_shipments",
+      "sql_file": "sql/gold/fact_shipments.sql",
+      "zorder_columns": ["plant_id", "ship_date_key"]
+    },
+    {
+      "name": "fact_plant_emissions",
+      "sql_file": "sql/gold/fact_plant_emissions.sql",
+      "zorder_columns": ["plant_id", "reading_date_key"]
+    },
+    {
+      "name": "kpi_supply_chain_monthly",
+      "sql_file": "sql/gold/kpi_supply_chain_monthly.sql",
+      "zorder_columns": ["year_month", "region"]
+    },
+    {
+      "name": "kpi_plant_sustainability_quarterly",
+      "sql_file": "sql/gold/kpi_plant_sustainability_quarterly.sql",
+      "zorder_columns": ["fiscal_quarter", "region"]
+    }
+  ]
+}

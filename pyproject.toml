@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medallion-lakehouse-pipeline"
+version = "1.0.0"
+description = "Configuration-driven Medallion Architecture (Bronze/Silver/Gold) Lakehouse pipeline built with PySpark, Delta Lake, SQL, and REST APIs — locally runnable, with Databricks notebooks and job definition."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "Abhinav Alungal" }]
+keywords = ["databricks", "delta-lake", "pyspark", "medallion-architecture", "data-engineering", "etl"]
+dependencies = [
+    "pyspark>=3.5.3,<3.6.0",
+    "delta-spark>=3.2.0,<3.4.0",
+    "pydantic>=2.7,<3.0",
+    "requests>=2.31,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+lakehouse = "lakehouse.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "spark: tests requiring a local PySpark + Delta Lake JVM session",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"databricks/*.py" = ["F821", "E402"]

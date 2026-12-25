@@ -1,0 +1,7 @@
+plant_id,plant_name,region,country,facility_type,primary_business_unit,capacity_ktpa,updated_at
+PLT-NA-01,Gulf Coast Integrated Site,North America,USA,Integrated Petrochemical,Packaging & Specialty Plastics,1850.0,2026-01-01T00:00:00Z
+PLT-NA-02,Great Lakes Specialty Hub,North America,USA,Specialty Manufacturing,Industrial Intermediates,920.0,2026-01-01T00:00:00Z
+PLT-EU-01,Benelux Olefins Complex,EMEA,Netherlands,Integrated Petrochemical,Packaging & Specialty Plastics,1620.0,2026-01-01T00:00:00Z
+PLT-EU-02,North Sea Coatings Plant,EMEA,Germany,Formulation & Coatings,Performance Materials & Coatings,640.0,2026-01-01T00:00:00Z
+PLT-AP-01,East China Polymers Site,APAC,China,Polymerization,Packaging & Specialty Plastics,1340.0,2026-01-01T00:00:00Z
+PLT-AP-02,West India Packaging Hub,APAC,India,Specialty Manufacturing,Industrial Intermediates,510.0,2026-01-01T00:00:00Z
