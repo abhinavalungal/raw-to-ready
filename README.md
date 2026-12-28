@@ -1,10 +1,10 @@
 # RawToReady
 
-### Configuration-Driven PySpark and Delta Lake Pipeline for Emissions Reporting
+### Configuration-Driven PySpark and Delta Lake Pipeline for Multi-Source Data
 
 [![CI](https://github.com/abhinavalungal/raw-to-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinavalungal/raw-to-ready/actions/workflows/ci.yml)
 
-**Different clients, different formats, one emissions report.** RawToReady is a medallion lakehouse (Bronze, Silver, Gold) that takes vessel and voyage data from clients who each send it their own way, translates it into one shared layout, sets bad records aside with the reason, and prepares the emissions reports.
+**Different clients, different formats, one trusted dataset.** RawToReady is a medallion lakehouse (Bronze, Silver, Gold) that takes vessel and voyage data from clients who each send it their own way, translates it into one shared layout, sets bad records aside with the reason, and prepares the reports.
 
 ![RawToReady dashboard: 72 raw rows from four sources flow into 20 voyages ready to report, with 5 repeats dropped and 10 rows held back](docs/images/journey.png)
 
@@ -12,9 +12,9 @@
 
 ## The problem
 
-*A personal project, based on a problem common in maritime emissions reporting. Every vessel, client and figure here is made up.*
+*A personal project, based on a problem common in multi-client reporting. Every vessel, client and figure here is made up.*
 
-As an emissions reporting team grows, it takes on more clients, more vessels and more outside sources. Each one has its own file format, column names and rules. One client sends a spreadsheet with `departure_date`; the next sends nested JSON that calls it `Departed`.
+As a reporting team grows, it takes on more clients, more vessels and more outside sources. Each one has its own file format, column names and rules. One client sends a spreadsheet with `departure_date`; the next sends nested JSON that calls it `Departed`.
 
 The usual answer is a separate script for each source. That works for the first few. Then:
 
