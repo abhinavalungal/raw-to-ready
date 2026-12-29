@@ -6,6 +6,12 @@
 
 **Different clients, different formats, one trusted dataset.** RawToReady is a medallion lakehouse (Bronze, Silver, Gold) that takes vessel and voyage data from clients who each send it their own way, translates it into one shared layout, sets bad records aside with the reason, and prepares the reports.
 
+## Results
+
+- **31 data-quality checks** across four sources. A failing row is set aside with every reason it failed.
+- **In the demo, 72 raw rows become 20 voyages ready to report**, with 5 repeats dropped and 10 rows held back.
+- **51 automated tests**, 9 of them on real Spark. [See a passing run](https://github.com/abhinavalungal/raw-to-ready/actions/runs/52351338327).
+
 ![RawToReady dashboard: 72 raw rows from four sources flow into 20 voyages ready to report, with 5 repeats dropped and 10 rows held back](docs/images/journey.png)
 
 *The dashboard RawToReady builds at the end of the demo. Every row is accounted for, from the source it came from to where it ended up.*
